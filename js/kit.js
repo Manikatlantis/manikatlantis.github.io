@@ -94,7 +94,7 @@ export function dressPaper(m, amt = .22, scale = .22) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPp=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPp;uniform sampler2D uGrain;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-      {vec3 q=vPp*${scale.toFixed(3)};vec3 dn=abs(normalize(cross(dFdx(vPp),dFdy(vPp))));
+      {vec3 q=vPp*${scale.toFixed(3)};vec3 dn=abs(normalize(cross(dFdx(vPp),dFdy(vPp))+1e-12));
       float gr=texture2D(uGrain,q.yz).r*dn.x+texture2D(uGrain,q.xz).r*dn.y+texture2D(uGrain,q.xy).r*dn.z;
       diffuseColor.rgb*=1.+(gr-.5)*${(amt * 2).toFixed(3)};}`);
   };

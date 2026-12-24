@@ -68,7 +68,7 @@ export function createWater({ coast, small, scene, group }) {
       float shore=texture2D(uShore,c/${FIELD.toFixed(1)}+.5).r;vec3 v=normalize(cameraPosition-vW);
       // small waves, finer close by
       vec3 p=vec3(at*.42,uTime*.32);float a=vnoise(p)-.5,b=vnoise(p*vec3(2.3,2.3,1.6)+9.)-.5,f=vnoise(vec3(at*2.6,uTime*.7))-.5;vec2 tilt=vec2(a+b*.7,b-a*.6+f*.35);
-      float away=1.-max(0.,v.y),shine=.12+.88*pow(away,3.2);
+      float away=clamp(1.-v.y,0.,1.),shine=.12+.88*pow(away,3.2);
       // the mirror picture, pulled into streaks the way moving water does it
       vec2 s=gl_FragCoord.xy/uRes;s.x=1.-s.x;vec3 m=vec3(0.);float full=0.,near=clamp(60./vD,.35,1.6);
       for(int i=0;i<5;i++){float k=float(i)-2.;vec4 q=texture2D(uMirror,s+vec2(tilt.x*.011,(tilt.y*.03+k*.0065*(1.+b*1.6)))*near);m+=min(q.rgb,vec3(6.));full+=min(q.a,1.);}m*=.2;full*=.2;
@@ -83,13 +83,13 @@ export function createWater({ coast, small, scene, group }) {
       // the ink of the chart
       vec2 ink=texture2D(uInk,c/${CHART.toFixed(1)}+.5+tilt*.0009).rg;col+=(vec3(.12,.78,.74)*ink.r*.75+vec3(1.,.72,.28)*ink.g*.6)*(.75+.5*a)*uNames;
       // moonlight and the beam, broken by the waves
-      vec3 h=reflect(-v,normalize(vec3(tilt.x*.10,1.,tilt.y*.10)));vec2 hm=normalize(h.xz),mm=normalize(uMoon.xz);float off=1.-dot(hm,mm),path=exp(-off*150.)*exp(-pow((h.y-uMoon.y)*2.3,2.)),far=smoothstep(90.,230.,vD);
+      vec3 h=reflect(-v,normalize(vec3(tilt.x*.10,1.,tilt.y*.10)));vec2 hm=normalize(h.xz+1e-6),mm=normalize(uMoon.xz);float up=(h.y-uMoon.y)*2.3,off=1.-dot(hm,mm),path=exp(-off*150.-up*up),far=smoothstep(90.,230.,vD);
       vec2 al=vec2(dot(at,vec2(-mm.y,mm.x)),dot(at,mm));float g1=vnoise(vec3(al.x*.9+a*2.4,al.y*3.4+b*2.,uTime*.8)),g2=vnoise(vec3(al.x*2.6,al.y*7.5+a*3.,uTime*1.3+4.));
       col+=vec3(.70,.80,1.)*path*mix(smoothstep(.6,.84,g1)*.55+smoothstep(.66,.86,g2)*.6+.05,.40,far);
       float beam=swept(vAt,.075);col+=vec3(1.,.76,.42)*beam*(.10+.9*smoothstep(.12,.42,b+f*.6));
       // touch the water and the small life in it lights up
       vec2 cell=at*2.3+a*.8,ci=floor(cell),co=fract(cell)-.5-(vec2(h21(ci),h21(ci+7.))-.5)*.5;float plankton=(1.-smoothstep(.04,.26,length(co)))*step(.35,h21(ci+3.))*(.55+.45*sin(uTime*5.+h21(ci+11.)*40.));
-      for(int i=0;i<12;i++){float age=uTime-uTouch[i].z;if(age<4.){float d=length(at-uTouch[i].xy),R=1.6+age*3.4;float g=exp(-pow(d/R,2.)*3.)*exp(-age*1.5)+exp(-pow(d-R*1.5,2.)*2.)*exp(-age*1.7)*.7;col+=vec3(.08,.95,.85)*g*(.26+1.15*plankton)*.62;}}
+      for(int i=0;i<12;i++){float age=uTime-uTouch[i].z;if(age<4.){float d=length(at-uTouch[i].xy),R=1.6+age*3.4;float q=d/R,o=d-R*1.5,g=exp(-q*q*3.-age*1.5)+exp(-o*o*2.-age*1.7)*.7;col+=vec3(.08,.95,.85)*g*(.26+1.15*plankton)*.62;}}
       gl_FragColor=vec4(fogged(col,vD),edge*(1.-uFar));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

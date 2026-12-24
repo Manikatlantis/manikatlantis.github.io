@@ -31,7 +31,7 @@ export function createBird(scene) {
   const LEN = 46, ribbons = wings.map(w => {
     const g = new THREE.BufferGeometry(), p = new Float32Array(LEN * 6), e = new Float32Array(LEN * 2), id = []; for (let i = 0; i < LEN; i++) { e[i * 2] = e[i * 2 + 1] = i / (LEN - 1); if (i < LEN - 1) id.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1)); g.setIndex(id);
-    const m = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: C('#ffc36b') }, uA: { value: 1 } }, vertexShader: `attribute float e;varying float v;void main(){v=e;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fragmentShader: `varying float v;uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.5,pow(1.-v,2.)*uA*.6);}` }));
+    const m = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: C('#ffc36b') }, uA: { value: 1 } }, vertexShader: `attribute float e;varying float v;void main(){v=e;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fragmentShader: `varying float v;uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.5,(1.-v)*(1.-v)*uA*.6);}` }));
     m.frustumCulled = false; scene.add(m); return { m, pts: [], w };
   });
   const q = V(), up = V(), cool = C('#4fe8d8'), warm = [top.emissive.clone(), top.emissiveIntensity]; let phase = 0, flap = 1, fold = 0, lit = 0;

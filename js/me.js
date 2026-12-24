@@ -10,9 +10,10 @@ const GIVE = `uniform mat4 uJaw,uNeck;
 vec3 nape(vec3 p){return mix(p,(uNeck*vec4(p,1.)).xyz,smoothstep(3.95,4.75,p.y));}
 float jaw(vec3 h){vec3 q=h-vec3(-.02,5.35,-.8);q.z+=.45*q.y;return length(q/vec3(1.4,1.35,1.05));}
 vec3 give(vec3 p){vec3 h=(uJaw*vec4(p,1.)).xyz;float d=jaw(h),e=max(0.,1.05-d)-max(0.,1.05-jaw(p));if(e<=0.||p.y<2.8)return p;return p+transpose(mat3(uJaw))*((h-vec3(-.02,5.35,-.8))*min(e,.5)/max(d,.3));}`;
-// The shirt hangs from the chest but rests on the hips, and lies over the thighs. uSeat: the hips' movement seen from the chest; uHip, uKnee: both ends of each thigh and how thick it is there. A thigh that is lifted lies in front of the shirt instead.
-const DRAPE = `uniform mat4 uSeat;uniform vec4 uHip[2],uKnee[2];
-vec3 drape(vec3 p,vec3 n){float w=1.-smoothstep(.1,1.55,p.y);if(w<=0.)return p;p=mix(p,(uSeat*vec4(p,1.)).xyz,w*.85);w*=smoothstep(-.9,-.4,n.y);
+// The shirt hangs from the chest but rests on the hips, and lies over the thighs. uSeat: the hips' movement seen from the chest; uPel: from the chest into the hips, whose round shape the cloth never goes through; uHip, uKnee: both ends of each thigh and how thick it is there. A thigh that is lifted lies in front of the shirt instead.
+const DRAPE = `uniform mat4 uSeat,uPel;uniform vec4 uHip[2],uKnee[2];
+vec3 drape(vec3 p,vec3 n){float w=1.-smoothstep(.1,1.55,p.y);if(w<=0.)return p;p=mix(p,(uSeat*vec4(p,1.)).xyz,w*.85);float u=smoothstep(-.9,-.4,n.y)*min(1.,w*4.);w*=smoothstep(-.9,-.4,n.y);
+for(int i=-1;i<2;i++){vec3 r=i==0?vec3(1.46,.84,1.06):vec3(.77,.63,.67),q=((uPel*vec4(p,1.)).xyz-(i==0?vec3(0.,.04,-.03):vec3(.52*float(i),-.3,-.42)))/r;float l=length(q);p+=q*r*mat3(uPel)*(max(0.,1.-l)/max(l,.1)*u);}
 for(int i=0;i<2;i++){vec3 a=uHip[i].xyz,b=uKnee[i].xyz-a,q=p-a;float t=clamp(dot(q,b)/dot(b,b),0.,1.);vec3 d=q-b*t;float l=length(d),e=max(0.,mix(uHip[i].w,uKnee[i].w,t)+.08-l);p+=normalize(d/max(l,.08)+n*.7)*(min(e,.7)*w*smoothstep(.45,.72,-b.y/length(b)));}return p;}`;
 // What the picture does not show is lit the way the picture is: soft from the front, gold from behind on the left.
 const SOLID = {
@@ -37,10 +38,10 @@ float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 void main(){
   float arm=step(3.5,vK),skin=max(1.-step(.5,vK),arm),knit=step(.5,vK)*(1.-step(1.5,vK)),jean=step(1.5,vK)*(1.-step(2.5,vK)),ao=vT.a*mix(1.,.12+.88*(1.-smoothstep(-1.42,-.98,vP.y)),arm);
-  vec3 n=normalize(vN),base=pow(vT.rgb,vec3(2.2));float px=fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),fine=clamp(1.-px*9.,0.,1.);
+  vec3 n=normalize(vN),base=pow(max(vT.rgb,0.),vec3(2.2));float px=fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),fine=clamp(1.-px*9.,0.,1.);
   if(knit>.5){float g=n3(vP*46.)*.6+n3(vP*23.)*.4;base*=.84+(g-.5)*.55*fine;n=normalize(n+(vec3(n3(vP*46.),n3(vP*46.+7.),.5)-.5)*.35*fine);}
   if(jean>.5){float g=n3(vP*vec3(60.,26.,60.));base*=1.+(g-.5)*.5*fine;base*=.86+.3*n3(vP*2.3);}
-  float f=dot(n,normalize(vec3(.22,.4,.89)))*.5+.5,l=smoothstep(.22,.98,f),e=1.-max(n.z,0.),occ=mix(.35,1.,ao);
+  float f=dot(n,normalize(vec3(.22,.4,.89)))*.5+.5,l=smoothstep(.22,.98,f),e=clamp(1.-n.z,0.,1.),occ=mix(.35,1.,ao);
   vec3 c=mix(base*mix(vec3(.34,.33,.4),vec3(.47,.3,.2),skin),base*mix(1.12,1.04,skin),l*mix(ao,1.,.25*skin));c*=mix(vec3(1.),occ*vec3(1.),.75);
   c+=skin*base*vec3(.32,.05,.0)*smoothstep(.0,.35,l)*(1.-smoothstep(.3,.75,l))*ao;
   float hi=pow(max(dot(n,normalize(vec3(.12,.46,.88))),0.),mix(9.,26.,skin));c+=hi*ao*(skin*vec3(.10,.075,.05)+step(2.5,vK)*(1.-arm)*vec3(.08)+jean*vec3(.012,.016,.028));
@@ -56,7 +57,7 @@ export async function createMe() {
   const m = await json('data/me.json'), load = f => new THREE.TextureLoader().loadAsync('data/' + f).catch(() => { throw Error('data/' + f); });
   const [bin, map, edge, round] = await Promise.all([fetch('data/me.bin').then(r => { if (!r.ok) throw Error('me.bin ' + r.status); return r.arrayBuffer(); }), load('me.webp'), load('me-edge.png'), load('core.webp')]);
   map.colorSpace = round.colorSpace = THREE.SRGBColorSpace; round.wrapS = THREE.RepeatWrapping; map.anisotropy = edge.anisotropy = 8;
-  const U = { ...filmUniforms(), uJaw: { value: new THREE.Matrix4() }, uNeck: { value: new THREE.Matrix4() }, uSeat: { value: new THREE.Matrix4() }, uFace: { value: 1 }, uHip: { value: [0, 1].map(() => new THREE.Vector4()) }, uKnee: { value: [0, 1].map(() => new THREE.Vector4()) } }, short = ([o, n, s]) => Float32Array.from(new Int16Array(bin, o, n), v => v * s), at = (a, n) => new THREE.BufferAttribute(a, n);
+  const U = { ...filmUniforms(), uJaw: { value: new THREE.Matrix4() }, uNeck: { value: new THREE.Matrix4() }, uSeat: { value: new THREE.Matrix4() }, uPel: { value: new THREE.Matrix4() }, uFace: { value: 1 }, uHip: { value: [0, 1].map(() => new THREE.Vector4()) }, uKnee: { value: [0, 1].map(() => new THREE.Vector4()) } }, short = ([o, n, s]) => Float32Array.from(new Int16Array(bin, o, n), v => v * s), at = (a, n) => new THREE.BufferAttribute(a, n);
   const geo = name => { const p = m.parts[name], g = new THREE.BufferGeometry(); g.setAttribute('position', at(short(p.position), 3)); g.setIndex(at(new Uint16Array(bin.slice(p.index[0], p.index[0] + p.index[1] * 2)), 1)); return g; };
 
   // ---- the parts that wear the picture --------------------------------------
@@ -90,7 +91,7 @@ export async function createMe() {
   const solid = (name, flip = 1) => { const p = m.parts[name], g = geo(name), nk = new Int8Array(bin, p.normal[0], p.normal[1]), c = nk.length / 4, no = new Float32Array(c * 3), kd = new Float32Array(c); for (let i = 0; i < c; i++) { for (let k = 0; k < 3; k++) no[i * 3 + k] = nk[i * 4 + k] / 127; kd[i] = Math.round(nk[i * 4 + 3] / 31); } g.setAttribute('normal', at(no, 3)); g.setAttribute('kind', at(kd, 1)); g.setAttribute('tone', new THREE.BufferAttribute(new Uint8Array(bin, p.tone[0], p.tone[1]), 4, true)); if (flip < 0) { g.scale(-1, 1, 1); const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } } return g; };
   const chest = new THREE.Mesh(solid('torso'), new THREE.ShaderMaterial({ ...SOLID, uniforms: U, defines: { COLLAR: '' }, ...MARK })); torso.add(chest); root.updateMatrixWorld(true); const seat = hips.matrixWorld.clone().invert().multiply(torso.matrixWorld), chestInv = new THREE.Matrix4(), look = head.update;
   head.update = from => { // what the cloth has to know before it is drawn
-    chestInv.copy(torso.matrixWorld).invert(); U.uNeck.value.copy(U.uJaw.value.copy(inner.matrixWorld).invert().multiply(torso.matrixWorld)).invert(); U.uSeat.value.multiplyMatrices(chestInv, hips.matrixWorld).multiply(seat);
+    chestInv.copy(torso.matrixWorld).invert(); U.uNeck.value.copy(U.uJaw.value.copy(inner.matrixWorld).invert().multiply(torso.matrixWorld)).invert(); U.uSeat.value.multiplyMatrices(U.uPel.value.multiplyMatrices(chestInv, hips.matrixWorld), seat); U.uPel.value.invert();
     legs.forEach((l, i) => { l.thigh.getWorldPosition(e).applyMatrix4(chestInv); U.uHip.value[i].set(e.x, e.y, e.z, .73); l.knee.getWorldPosition(e).applyMatrix4(chestInv); U.uKnee.value[i].set(e.x, e.y, e.z, .55); });
     e.copy(from).applyMatrix4(chestInv); e.y -= 3; U.uFace.value = smooth(.2, .55, e.z / (e.length() || 1)); look(from); // seen from the side, the drawn front of the shirt gives way to the modelled one
   }; hips.add(new THREE.Mesh(solid('hips'), solidM));

@@ -52,14 +52,14 @@ export function cutGem(cutName, color, { ior = 1.76, absorb = 1.1, size = 1, fir
       vec3 rd=normalize(vP-uCam),p=vP,n=vec3(0.,1.,0.);float best=-9.;
       vec3 col=vec3(0.),thr=vec3(1.),r;float path=0.;
       if(gl_FrontFacing){for(int i=0;i<NP;i++){float s=dot(uP[i].xyz,p)-uP[i].w;if(s>best){best=s;n=uP[i].xyz;}}
-        float f0=pow((uIor-1.)/(uIor+1.),2.);float F=f0+(1.-f0)*pow(1.-max(0.,dot(-rd,n)),5.);
+        float f0=pow((uIor-1.)/(uIor+1.),2.);float F=f0+(1.-f0)*pow(max(0.,1.-max(0.,dot(-rd,n))),5.);
         col+=env(reflect(rd,n))*F*1.15;thr*=1.-F;r=refract(rd,n,1./uIor);}
       else{p=uCam;r=rd;}
       for(int b=0;b<5;b++){
         float t=1e3;vec3 m=n;for(int i=0;i<NP;i++){float dn=dot(uP[i].xyz,r);if(dn>1e-4){float q=(uP[i].w-dot(uP[i].xyz,p))/dn;if(q>1e-4&&q<t){t=q;m=uP[i].xyz;}}}
         if(t>99.)break;vec3 ab=mix(uAb2,uAb,smoothstep(-.75,.7,p.y+r.y*t*.5));p+=r*t;path+=t;thr*=exp(-ab*t);
         vec3 o=refract(r,-m,uIor);
-        if(dot(o,o)>.01){float f0=.09;float F=f0+(1.-f0)*pow(1.-max(0.,dot(o,m)),5.);
+        if(dot(o,o)>.01){float f0=.09;float F=f0+(1.-f0)*pow(max(0.,1.-max(0.,dot(o,m))),5.);
           vec3 e=uFire>.03?vec3(env(o+uFire*m).r,env(o).g,env(o-uFire*m).b):env(o);col+=thr*e*(1.-F);thr*=F;}
         r=reflect(r,m);
       }

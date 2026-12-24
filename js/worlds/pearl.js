@@ -83,7 +83,7 @@ export async function create({ group, S, audio }) {
     float wob(float x){return 5.*sin(x*.043+1.)+2.2*sin(x*.017-2.);}
     void main(){vec3 n=normalize(vN);float g=vnoise(vec3(vQ*.55,uLamp.w*.25))*.6+vnoise(vec3(vQ*1.9,1.))*.4,l=(vH*.5+.5)*5.+g*.9,f=fract(l),k=(floor(l)+.5)/6.;
     vec3 c=mix(uA,uB,smoothstep(.12,.92,k));c=mix(c,mix(uB,uC,.34),smoothstep(.76,1.12,k));c*=mix(.86,1.,smoothstep(0.,.35,f));
-    c*=.42+.85*max(0.,dot(n,normalize(vec3(-.25,.8,-.5))));vec3 v=normalize(cameraPosition-vW);float sp=pow(max(0.,dot(reflect(-v,n),normalize(vec3(0.,.3,-1.)))),46.);c+=uSunCol*sp*(.16+.4*uSunny);c=mix(c,uC*.8,pow(1.-max(0.,dot(n,v)),4.)*.14);
+    c*=.42+.85*max(0.,dot(n,normalize(vec3(-.25,.8,-.5))));vec3 v=normalize(cameraPosition-vW);float sp=pow(max(0.,dot(reflect(-v,n),normalize(vec3(0.,.3,-1.)))),46.);c+=uSunCol*sp*(.16+.4*uSunny);c=mix(c,uC*.8,pow(max(0.,1.-max(0.,dot(n,v))),4.)*.14);
     float s=vQ.y-wob(vQ.x)+${LINE},w=fwidth(s)/${LINE},b=mod(s,${PER}),li=b/${LINE}+.5,i=floor(li),a=step(.5,i)*step(i,5.5)*(1.-smoothstep(.055,.055+w*1.3,abs(fract(li)-.5)))*clamp(.17/w,0.,1.);
     float x=abs(mod(vQ.x+uFlow,14.4)-7.2),wx=fwidth(vQ.x);a=max(a,step(${(LINE * .94).toFixed(3)},b)*step(b,${(LINE * 5.06).toFixed(3)})*(1.-smoothstep(.07,.07+wx*1.3,x))*clamp(.6/wx,0.,1.));
     c=mix(c,uC*uShine*(.95+.5*max(0.,vH)),a*.6);gl_FragColor=vec4(fogged(lit(c,vQ),vD),1.);
