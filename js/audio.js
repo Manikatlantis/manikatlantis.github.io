@@ -4,7 +4,7 @@ const SA = 146.83; // D
 export function createAudio() {
   let ac = null, master, duckG, voiceG, spoke = null, turn = 0, wet, wind, windG, droneG, on = false, timer = 0, beat = 0, root = SA, scale = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3], here = null, mel = 4, quiet = 1, sleep = 0; const pad = [], clips = new Map();
   let bedG, tuneG, tune = null, want = null, coming = null, touches = null; const tunes = new Map();
-  const MOOD = { topaz: [1, [1, 9 / 8, 5 / 4, 45 / 32, 3 / 2, 5 / 3, 15 / 8]], emerald: [9 / 8, [1, 9 / 8, 4 / 3, 3 / 2, 16 / 9]], diamond: [3 / 4, [1, 9 / 8, 5 / 4, 3 / 2, 15 / 8]], pearl: [1, [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]], coral: [2 / 3, [1, 6 / 5, 4 / 3, 3 / 2, 9 / 5]], hessonite: [5 / 6, [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]], sapphire: [3 / 4, [1, 9 / 8, 6 / 5, 3 / 2, 8 / 5]], cat: [2 / 3, [1, 16 / 15, 5 / 4, 3 / 2, 8 / 5]], ruby: [1, [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]] };
+  const MOOD = { topaz: [1, [1, 9 / 8, 5 / 4, 45 / 32, 3 / 2, 5 / 3, 15 / 8]], emerald: [9 / 8, [1, 9 / 8, 4 / 3, 3 / 2, 16 / 9]], diamond: [3 / 4, [1, 9 / 8, 5 / 4, 3 / 2, 15 / 8]], pearl: [1, [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]], coral: [2 / 3, [1, 6 / 5, 4 / 3, 3 / 2, 9 / 5]], hessonite: [5 / 6, [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]], sapphire: [3 / 4, [1, 9 / 8, 6 / 5, 3 / 2, 8 / 5]], cat: [2 / 3, [1, 16 / 15, 5 / 4, 3 / 2, 8 / 5]], beacon: [8 / 9, [1, 9 / 8, 5 / 4, 3 / 2, 27 / 16]], ruby: [1, [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]] };
   // Notes asked for while the browser holds the sound back would all land at once later, so they are dropped.
   const live = () => on && ac?.state === 'running';
   function init() {

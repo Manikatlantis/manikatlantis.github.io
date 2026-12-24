@@ -8,9 +8,9 @@ import { GEMS } from './gems.js';
 const RING = ['topaz', 'emerald', 'diamond', 'pearl', 'coral', 'hessonite', 'sapphire', 'cat'];
 export const SKILLS = [
   ['Machine learning', ['emerald', 'diamond', 'hessonite'], 'PyTorch, scikit-learn, ViT and Swin transformers, GFlowNets'],
-  ['LLMs and agents', ['topaz', 'pearl', 'sapphire'], 'Claude API pipelines, Claude Code, ElevenLabs'],
-  ['Full stack', ['emerald', 'pearl', 'sapphire'], 'Next.js, Node.js, FastAPI, Flask'],
-  ['3D graphics', ['topaz', 'pearl', 'coral'], 'Three.js, GLSL, Blender'],
+  ['LLMs and agents', ['topaz', 'pearl', 'sapphire', 'beacon'], 'Claude API pipelines, Claude Code, ElevenLabs'],
+  ['Full stack', ['emerald', 'pearl', 'sapphire', 'beacon'], 'Next.js, Node.js, Express, MongoDB, FastAPI, Flask'],
+  ['3D graphics', ['topaz', 'pearl', 'coral', 'beacon'], 'Three.js, GLSL, CesiumJS, Blender'],
   ['Physics', ['diamond', 'cat'], 'Monte Carlo, statistical physics, quantum annealing'],
   ['Prizes', ['hessonite', 'cat', 'pearl'], '1st of 240+ teams, 3rd at iQuHACK, 2nd at HackHealth'],
 ];
@@ -51,7 +51,7 @@ export function createSetting(ctx) {
     const arc = new THREE.Mesh(tube(q, 2.4, 0, 1, 0, 60), goldMat()); root.add(spoke, bezel, arc); parts[id] = { spoke, bezel, arc, nx };
   }
   // light that runs between worlds sharing a skill
-  const arcs = []; for (let i = 0; i < 3; i++) { const uA = { value: 0 }, uC = { value: C('#fff') }, m = new THREE.Mesh(new THREE.BufferGeometry(), shader({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uA, uC }, vertexShader: `attribute vec3 u;varying float vU;void main(){vU=u.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying float vU;uniform float uA,uTime;uniform vec3 uC;void main(){float p=pow(.5+.5*sin(vU*18.-uTime*4.),6.);gl_FragColor=vec4(uC*(.55+p*2.2),uA*step(vU,uA*1.05));}` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; root.add(m); arcs.push({ m, uA, uC, on: 0 }); }
+  const arcs = []; for (let i = 0; i < 4; i++) { const uA = { value: 0 }, uC = { value: C('#fff') }, m = new THREE.Mesh(new THREE.BufferGeometry(), shader({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { uA, uC }, vertexShader: `attribute vec3 u;varying float vU;void main(){vU=u.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying float vU;uniform float uA,uTime;uniform vec3 uC;void main(){float p=pow(.5+.5*sin(vU*18.-uTime*4.),6.);gl_FragColor=vec4(uC*(.55+p*2.2),uA*step(vU,uA*1.05));}` })); m.frustumCulled = false; m.visible = false; m.renderOrder = 5; root.add(m); arcs.push({ m, uA, uC, on: 0 }); }
 
   let pick = -1;
   const api = {

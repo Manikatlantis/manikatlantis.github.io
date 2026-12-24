@@ -111,6 +111,7 @@ export const GEMS = {
   hessonite: { name: 'Hessonite', hi: 'गोमेद', planet: 'Rahu', css: '#d9772b', make: s => cutGem('cushion', '#f08a2c', { size: s, absorb: .5, ior: 1.74, inner: .05 }) },
   sapphire: { name: 'Blue sapphire', hi: 'नीलम', planet: 'Saturn', css: '#2f5fe0', make: s => cutGem('step', '#2a5cff', { size: s * .8, absorb: .55, inner: .06 }) },
   cat: { name: 'Cat’s eye', hi: 'लहसुनिया', planet: 'Ketu', css: '#b9ac3c', make: s => dome('cat', s * .95) },
+  beacon: { name: 'Aquamarine', hi: 'बेरुज', css: '#36c5cc', make: s => cutGem('oval', '#7feaf0', { size: s * .9, absorb: .3, ior: 1.58, inner: .12 }) },
   topaz: { name: 'Yellow sapphire', hi: 'पुखराज', planet: 'Jupiter', css: '#ffc62e', make: s => cutGem('oval', '#ffc929', { size: s * .9, absorb: .5, inner: .05 }) },
   emerald: { name: 'Emerald', hi: 'पन्ना', planet: 'Mercury', css: '#12a066', make: s => cutGem('step', '#19c97a', { size: s * .8, absorb: .7, ior: 1.6, inner: .05 }) },
 };

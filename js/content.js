@@ -58,9 +58,16 @@ export const STONES = [
     facts: [['3rd place', 'iQuHACK 2025, D-Wave challenge'], ['~50%', 'better minimization than classical SciPy solvers']],
     stack: ['Python', 'D-Wave Ocean', 'Optimization'],
     links: [] },
+  // The tenth place is not part of the setting. It lies on the ocean underneath, where the real one is.
+  { id: 'beacon', dir: 22, dirName: 'harbor', at: { r: 218, y: -124 }, short: 'UMass Boston', title: 'UMass Boston, rebuilt',
+    line: 'My university’s website, the way I imagined it.',
+    body: ['I built this one alone: one page with a 3D flyover of the real campus, twelve buildings that introduce themselves out loud, walking routes that find their way around the buildings, a live shuttle tracker, a harbor fishing game, and a chatbot named Harbor. It speaks eleven languages. It is my own project, not the university’s official site.', 'What you see here is its heart in paper: the real footprints of the campus at night, with the harbor around it. Follow the lighthouse on a tour, ride the shuttle, or tap two buildings and walk between them.'],
+    facts: [['12', 'buildings that tell their own story out loud'], ['11', 'languages'], ['1', 'person who built it']],
+    stack: ['JavaScript', 'CesiumJS', 'Google Maps', 'Node.js', 'Express', 'MongoDB', 'Claude API'],
+    links: [['Open the website', 'https://umassboston.ink/']] },
 ];
 export const byId = Object.fromEntries(STONES.map(s => [s.id, s]));
-export const TOUR = ['topaz', 'emerald', 'diamond', 'pearl', 'coral', 'hessonite', 'sapphire', 'cat', 'ruby'];
+export const TOUR = ['topaz', 'emerald', 'diamond', 'pearl', 'coral', 'hessonite', 'sapphire', 'cat', 'beacon', 'ruby'];
 
 // The ring around the ruby.
 export const ORBIT = [
@@ -75,7 +82,6 @@ export const ORBIT = [
 ];
 // Lanterns drifting between the worlds.
 export const LANTERNS = [
-  { t: 'UMass Boston, rebuilt', d: 'A campus website I made alone: a 3D flyover, a map with walking routes, an arcade game and a chatbot.', u: 'https://umassboston.ink/' },
   { t: 'Model Arena', d: 'Paste a GitHub link and it finds, runs and scores three local LLMs on your own codebase. A hackathon team build.', u: 'https://github.com/Manikatlantis/Local-LLM-Dashboard' },
   { t: 'FocusBoard and EasySearch', d: 'A calmer web for teenagers and for older adults, with messy pages rewritten into plain answers.', u: 'https://github.com/Manikatlantis/WHACK2025' },
   { t: 'Cell count analysis', d: 'Immune cell counts from clinical trials: a SQLite schema, a statistics pipeline and a dashboard.', u: 'https://github.com/Manikatlantis/cell-count-analysis' },

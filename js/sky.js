@@ -77,7 +77,7 @@ export function createSky(scene) {
     get phase() { return phase; }, set phase(v) { phase = v; mix(v); },
     update(dt, cam, worlds, snap, focus, extra, pace = 1) {
       phase = (phase + dt * pace / 46) % DAY.length; mix(phase);
-      let sum = .1; const ws = [[VOID, .1]]; if (extra) { ws.push(extra); sum += extra[1]; } for (const w of worlds) { const d = cam.position.distanceTo(w.pos), a = Math.exp(-Math.pow(d / 175, 2)); if (a > .01) { ws.push([w.palette, a]); sum += a; } }
+      let sum = .1; const ws = [[VOID, .1]]; if (extra) { ws.push(extra); sum += extra[1]; } for (const w of worlds) { const d = cam.position.distanceTo(w.pos), a = Math.exp(-Math.pow(d / 175, 2)) * (w.sway?.() ?? 1); if (a > .01) { ws.push([w.palette, a]); sum += a; } }
       for (const k in cur) if (cur[k].isColor) { tgt.setRGB(0, 0, 0); for (const [p, a] of ws) { tmp.copy(col(k === 'acc' && p.mid ? accent(p) : p[k] || VOID[k])); tgt.r += tmp.r * a / sum; tgt.g += tmp.g * a / sum; tgt.b += tmp.b * a / sum; } cur[k].lerp(tgt, snap ? 1 : 1 - Math.exp(-2.2 * dt)); } else { let v = 0; for (const [p, a] of ws) v += (p[k] ?? (k === 'lift' && p.mid ? 0 : VOID[k])) * a / sum; cur[k] = snap ? v : damp(cur[k], v, 2.2, dt); }
       G.uSkyTop.value.copy(cur.top); G.uSkyMid.value.copy(cur.mid); G.uSkyAcc.value.copy(cur.acc); G.uSkyLow.value.copy(cur.low); G.uFogColor.value.copy(cur.fog); scene.fog.color.copy(cur.fog); G.uFogDensity.value = scene.fog.density = .0019 * cur.haze; G.uSunCol.value.copy(cur.sun);
       u.uWater.value.copy(cur.water); u.uDye.value = cur.dye; u.uStars.value = cur.stars; u.uLift.value = cur.lift; u.uBand.value = cur.band; burst = damp(burst, 0, .5, dt); u.uBloomSky.value = burst;

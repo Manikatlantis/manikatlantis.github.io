@@ -10,12 +10,13 @@ My website: https://manikatlantis.github.io. A small 3D world in which every isl
 - One file per island: `js/worlds/`. Flight, visits and the guided tour: `js/main.js`. Buttons, panels, letter and résumé: `js/ui.js`.
 - The view from above: `js/setting.js`. The sea: `js/deep.js`. Lanterns, the great fish and the ending: `js/wonders.js`. Music and sound effects, made in code while the page runs: `js/audio.js`.
 - Hear Me Out plays four real pieces from `music/`: the same eight notes as grief, anger, calm and hope. `data/moods.json` lists every note and when it sounds, and the picture in `js/worlds/pearl.js` follows that list.
+- UMass Boston is the largest place: `js/worlds/beacon.js` puts it together from the parts in `js/harbor/` (light, water, the campus, the lighthouse, shuttle and walking routes, drones, fishing, signs). The footprints are in `data/campus.json`, the drone pictures in `data/drones.bin`, and the twelve recordings I made for the real campus website in `voice/campus/`.
 - The figure: `js/head.js` draws the head. My cartoon character was redrawn from 24 angles, each with its own mouths and eyes (`data/head.*`, `lips.webp`, `eyes.webp`), and the angles nearest to the visitor are blended. `js/me.js` adds collar and body (`data/me.*`), `js/lips.js` moves the lips with the recordings, `js/guide.js` decides where the figure sits, how it moves and when it speaks.
 - What it says: one recording per project in `voice/`. To change a line, record it again and run `python3 tools/make-voice.py FOLDER`, which also sets the captions and the lip movements (needs `pip install pocketsphinx`).
 - `js/plain.js` runs without the 3D part and offers the résumé if that part cannot load.
 - `?hour=6` (0 to 23) shows the sky at another time of day.
 
-**Keys:** arrows or A and D steer, W boosts, 1 to 9 pick a project, N next, V view from above, M sound, R résumé, Escape close.
+**Keys:** arrows or A and D steer, W boosts, 1 to 9 and 0 pick a project, N next, V view from above, M sound, R résumé, Escape close.
 
 **Safety:** the page only runs its own files (see the Content-Security-Policy line at the top of `index.html`), asks for no permissions and sends nothing anywhere.
 

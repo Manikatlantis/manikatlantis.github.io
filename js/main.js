@@ -31,7 +31,7 @@ const ui = createUI({ S, audio, goto, leave, start, next, api: ctx }); ctx.ui = 
 S.ctx = ctx;
 
 const worlds = {}, raycaster = new THREE.Raycaster();
-function place(s) { if (s.dir === null) return V(0, 0, 0); const a = s.dir * Math.PI / 180; return V(Math.sin(a) * RING, HEIGHT[s.id], -Math.cos(a) * RING); }
+function place(s) { if (s.dir === null) return V(0, 0, 0); const a = s.dir * Math.PI / 180, R = s.at?.r ?? RING; return V(Math.sin(a) * R, s.at?.y ?? HEIGHT[s.id], -Math.cos(a) * R); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // If one island cannot load, a plain one takes its place, so the story and links are still there.
 async function island(s, group) {
@@ -70,7 +70,7 @@ addEventListener('keydown', e => {
   if (e.repeat || S.mode === 'boot' || S.mode === 'intro') return;
   if (k === 'escape') { if (!ui.closeTop()) S.mode === 'dock' ? leave() : S.mode === 'map' && chart(false); }
   if ((k === 'q' || k === 'e') && S.mode === 'fly' && !f.spin) roll(k === 'q' ? 1 : -1);
-  if (/^[1-9]$/.test(k)) goto(TOUR[k - 1]);
+  if (/^[0-9]$/.test(k)) goto(TOUR[(+k + 9) % 10]);
   if (k === 'enter' && S.mode === 'fly' && S.near && document.activeElement === document.body) goto(S.near.id);
   // One-letter shortcuts wait a moment, so that typing a whole word never sets them off.
   const act = { v: () => chart(S.mode !== 'map'), n: next, m: () => ui.toggleSound(), r: () => ui.resume(true) }[k]; if (act) soon = setTimeout(act, 320);
@@ -145,8 +145,8 @@ function dock(id) {
   w.enter?.(); ui.dock(id); audio.scene(id); if (first) collect(id); ctx.guide?.arrive(id, led); mark();
 }
 function undock() { const w = worlds[S.at]; w?.leave?.(); ctx.guide?.hush(); ui.undock(); S.at = null; audio.scene(null); }
-function leave() { if (S.mode !== 'dock') return; const w = worlds[S.at]; undock(); v1.copy(bird.root.position).sub(w.pos).setY(0).normalize(); facing(v1.setY(.05)); f.speed = 46; S.mode = 'fly'; blend(2); bird.root.visible = true; mark(); }
-function collect(id) { S.found.add(id); bird.jewel(GEMS[id].css, S.found.size); ui.collect(id, S.found.size); audio.chime(S.found.size); sky.burst(.7); if (S.found.size === 9) setTimeout(() => ctx.wonders.ending(), 5200); }
+function leave() { if (S.mode !== 'dock') return; const w = worlds[S.at]; undock(); v1.copy(bird.root.position).sub(w.pos).setY(0).normalize(); facing(v1.setY(w.pos.y < -60 ? .42 : .05)); f.speed = 46; S.mode = 'fly'; blend(2); bird.root.visible = true; mark(); }
+function collect(id) { S.found.add(id); bird.jewel(GEMS[id].css, S.found.size); ui.collect(id, S.found.size); audio.chime(S.found.size); sky.burst(.7); if (S.found.size === STONES.length) setTimeout(() => ctx.wonders.ending(), 5200); }
 // The hands-off version: the bird visits every world in turn while captions tell the story.
 function tour(on) {
   if (on) { S.tour = true; if (S.mode === 'intro') start(); if (S.mode === 'map') chart(false); goto(TOUR[0]); setTimeout(() => S.tour && ui.say(matchMedia('(pointer:coarse)').matches ? 'Tap anywhere to stop and look around.' : 'Click or press any key to stop and look around.', 5000), 700); }
@@ -202,7 +202,7 @@ function fly(dt) {
   }
   f.roll = damp(f.roll, -f.turn * .95, 4, dt); f.spin = Math.max(0, f.spin - dt * 1.25); e1.set(f.pitch, f.yaw, f.roll + ease(f.spin) * TAU * f.spinDir); b.quaternion.setFromEuler(e1);
   bird.update(dt, { speed: f.speed, turn: f.turn, climb: f.climb });
-  let near = null, nd = 1e9; for (const w of S.worlds) { const d = b.position.distanceTo(w.pos); if (d < nd) { nd = d; near = w; } } S.near = !S.auto && nd < (near.r * 2.1) ? near : null; ui.prompt(S.found.size || S.t - S.flyT > 3 ? S.near?.id : null); S.nearest = near;
+  let near = null, nd = 1e9; for (const w of S.worlds) { const d = w.reach?.(b.position) ?? b.position.distanceTo(w.pos); if (d < nd) { nd = d; near = w; } } S.near = !S.auto && nd < (near.r * 2.1) ? near : null; ui.prompt(S.found.size || S.t - S.flyT > 3 ? S.near?.id : null); S.nearest = near;
   if (S.auto) S.near = null;
 }
 const steering = () => (keys.a || keys.d || keys.arrowleft || keys.arrowright || keys.arrowup || keys.arrowdown) ? 1 : 0;
@@ -219,7 +219,7 @@ function moveCamera(dt) {
   if (S.mode === 'dock') {
     const w = worlds[S.at], o = w.camera?.(dt, cam);
     if (!o) {
-      const k = Math.exp(-7 * dt), e = 1 - k; orb.idle += dt; if (ptr.down) orb.idle = 0; if (S.tour) { orb.theta += .11 * dt; orb.r = damp(orb.r, w.view.r * fit() * .86, .3, dt); } else if (orb.idle > 3 && !reduced()) orb.theta += .035 * dt * smooth(3, 6, orb.idle); orb.theta += orb.vt * e; orb.phi = clamp(orb.phi + orb.vp * e, .25, w.view.maxPhi ?? 1.62); orb.r = clamp(orb.r * (1 + orb.vr * e), w.view.min, w.view.max * fit()); orb.vt *= k; orb.vp *= k; orb.vr *= k;
+      const k = Math.exp(-7 * dt), e = 1 - k; orb.idle += dt; if (ptr.down) orb.idle = 0; const drift = w.view.drift ?? 1; if (S.tour) { orb.theta += .11 * drift * dt; orb.r = damp(orb.r, w.view.r * fit() * .86, .3, dt); } else if (orb.idle > 3 && !reduced()) orb.theta += .035 * drift * dt * smooth(3, 6, orb.idle); orb.theta += orb.vt * e; orb.phi = clamp(orb.phi + orb.vp * e, .25, w.view.maxPhi ?? 1.62); orb.r = clamp(orb.r * (1 + orb.vr * e), w.view.min, w.view.max * fit()); orb.vt *= k; orb.vp *= k; orb.vr *= k;
       v1.copy(w.pos).add(w.view.target); cam.pos.setFromSphericalCoords(orb.r, orb.phi, orb.theta).add(v1); m4.lookAt(cam.pos, v1, UP); cam.q.setFromRotationMatrix(m4); fov = 42;
     } else fov = o.fov ?? 50;
     if (ui.panelOpen()) wide ? sx = (H <= 520 ? Math.min(400, W * .44) : Math.min(430, W * .36)) / 2 : sy = H * .22;
@@ -258,7 +258,7 @@ S.step = dt => {
   sky.update(dt, camera, S.worlds, S.snap, focus, S.mode === 'map' ? [CHART, 60] : ctx.deep?.under ? [ABYSS, 14] : S.mode === 'intro' ? [VOID, 5] : null, S.mode === 'intro' ? 3 : 1); if (ctx.deep) ctx.deep.lamps.value = sky.cur.lamps; ctx.wonders?.update(S.t, dt); ctx.setting?.update(S.t, dt); ctx.gates?.update(S.t, dt); ctx.deep?.update(S.t, dt);
   eng.bloom.strength = sky.cur.bloom * (S.dim ?? 1); document.body.classList.toggle('light', sky.cur.fog.r + sky.cur.fog.g + sky.cur.fog.b > 1.15);
   const g = eng.grade; g.uSpeed.value = damp(g.uSpeed.value, S.mode === 'fly' && !reduced() ? smooth(55, 150, f.speed) * .85 : 0, 3, dt); g.uFlash.value = damp(g.uFlash.value, 0, 2.2, dt); g.uIris.value = damp(g.uIris.value, S.iris ?? 1, 2.6, dt); g.uGlass.value = damp(g.uGlass.value, S.glass ?? 0, 3, dt);
-  ctx.guide?.update(dt); audio.update(dt, f.speed, S.mode, ctx.guide?.talking ? .42 : ui.reading() ? .4 : 1); ui.update(dt, camera, worlds); if ((paintT -= dt) < 0) { paintT = .2; ui.paint(VOID.ui); }
+  ctx.guide?.update(dt); audio.update(dt, f.speed, S.mode, ctx.guide?.talking || S.telling ? .42 : ui.reading() ? .4 : 1); ui.update(dt, camera, worlds); if ((paintT -= dt) < 0) { paintT = .2; ui.paint(VOID.ui); }
 };
 let paintT = 0;
 S.goto = goto; S.chart = chart; S.chartCam = chartCam; S.roll = roll; S.dock = dock; S.eng = eng; S.camera = camera; S.f = f; S.orb = orb; S.cam = cam; S.start = start; S.leave = leave; S.w = worlds; S.bird = bird;

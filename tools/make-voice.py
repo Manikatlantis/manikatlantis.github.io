@@ -27,6 +27,7 @@ CAPTIONS = {
     'hessonite': [(0, 'Skin models fail most often on dark skin,'), (2.91, 'because dark skin is missing from the data.'), (5.31, 'As an MIT Break Through Tech AI fellow,'), (8.03, 'I led our team to first place, out of more than 240 teams.'), (12.51, 'We moved to vision transformers, and ran over 200 sweeps to get there.'), (17.07, 'Slide the training bar, and watch the pieces come together.')],
     'sapphire': [(0, 'JobOps reads the job market for me every morning.'), (3.21, 'It checks more than a hundred sources, removes the duplicates,'), (6.45, 'ranks what is left, and fills in the form.'), (9.01, 'On a typical day, that is 23,000 postings.'), (12.69, 'But it never presses submit. A person does that.')],
     'cat': [(0, 'At MIT’s quantum hackathon, my team took third place in the D-Wave challenge.'), (4.92, 'We modeled how to move supplies, and ran it on a quantum annealer.'), (8.52, 'The answers were about 50% better than the classical solvers we compared them with.'), (13.08, 'Drop both, and you’ll see why that can work.')],
+    'beacon': [(0, 'This is my university, UMass Boston,'), (3.38, 'the way I would build its website.'), (5.5, 'I made it on my own: a 3D flight over the real campus,'), (9.18, 'twelve buildings that tell you their story,'), (11.3, 'a live shuttle tracker, walking routes, a fishing game,'), (14.5, 'and a chatbot named Harbor.'), (16.3, 'It speaks eleven languages.'), (18.3, 'Here it is at night, in paper.'), (20.32, 'Tap a building, or take the tour.')],
     'end': [(0, 'And that is everything. Thank you for looking around.'), (3.16, 'If you think we could work together, write to me.'), (5.64, 'I read every letter.')],
 }
 SPOKEN = {
@@ -40,6 +41,7 @@ SPOKEN = {
     'hessonite': 'skin models fail most often on dark skin because dark skin is missing from the data as an m i t break through tech a i fellow i led our team to first place out of more than two hundred and forty teams we moved to vision transformers and ran over two hundred sweeps to get there slide the training bar and watch the pieces come together',
     'sapphire': 'jobops reads the job market for me every morning it checks more than a hundred sources removes the duplicates ranks what is left and fills in the form on a typical day that is twenty three thousand postings but it never presses submit a person does that',
     'cat': "at m i t's quantum hackathon my team took third place in the d wave challenge we modeled how to move supplies and ran it on a quantum annealer the answers were about fifty percent better than the classical solvers we compared them with drop both and you'll see why that can work",
+    'beacon': 'this is my university you mass boston the way i would build its website i made it on my own a three d flight over the real campus twelve buildings that tell you their story a live shuttle tracker walking routes a fishing game and a chatbot named harbor it speaks eleven languages here it is at night in paper tap a building or take the tour',
     'end': 'and that is everything thank you for looking around if you think we could work together write to me i read every letter',
 }
 SOUNDS = {  # words that are not in the dictionary, or said in their own way
@@ -65,6 +67,7 @@ SOUNDS = {  # words that are not in the dictionary, or said in their own way
     'hindu': ['HH IH N D UW'],
     'footprints': ['F UH T P R IH N T S'],
     'claude': ['K L AO D'],
+    'chatbot': ['CH AE T B AA T'],
     'duplicates': ['D UW P L AH K AH T S'],
 }
 # each sound as a shape of the mouth (js/lips.js knows the shapes); some sounds are two shapes in a row
