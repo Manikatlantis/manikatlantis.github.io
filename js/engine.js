@@ -36,7 +36,7 @@ export function createEngine(canvas) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#174072', G.uFogDensity.value);
   const camera = new THREE.PerspectiveCamera(55, 1, .3, 2600);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier > 1 ? 4 : 0 });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier > 1 ? 4 : 0, stencilBuffer: true });
   const composer = new EffectComposer(renderer, rt);
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .55, .7, .82), grade = new ShaderPass(Grade);
   // One runaway pixel would otherwise be smeared over the whole screen.

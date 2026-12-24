@@ -24,7 +24,7 @@ vec2 row(sampler2D s,float i,float r){return i>254.5?vec2(0.):texelFetch(s,ivec2
 void main(){vec2 a[4],b[4],d=vec2(0.);for(int i=0;i<4;i++){a[i]=row(uFl,ctl.x,uLr[i]);b[i]=row(uFu,ctl.y,uUr[i]);d+=a[i]*uLw[i]+b[i]*uUw[i];}
 v0=at*uBc.xy+uBc.zw;vl0=vec4((at+a[0])*uLc[0].xy+uLc[0].zw,(at+a[1])*uLc[1].xy+uLc[1].zw);vl1=vec4((at+a[2])*uLc[2].xy+uLc[2].zw,(at+a[3])*uLc[3].xy+uLc[3].zw);
 vu0=vec4((at+b[0])*uUc[0].xy+uUc[0].zw,(at+b[1])*uUc[1].xy+uUc[1].zw);vu1=vec4((at+b[2])*uUc[2].xy+uUc[2].zw,(at+b[3])*uUc[3].xy+uUc[3].zw);
-vF=ctl.zw/255.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+uEx*d.x+uEy*d.y,1.);}`;
+vF=ctl.zw/255.;vec4 e=modelViewMatrix*vec4(position+uEx*d.x+uEy*d.y,1.),n;gl_Position=projectionMatrix*e;e.z+=.3*(1.-smoothstep(4.6,5.4,position.y));n=projectionMatrix*e;gl_Position.z=n.z/n.w*gl_Position.w;}`; // the jaw counts as a little nearer than it is, so that its drawn edge shows and not the line where it cuts into the neck
 const FRAG = `uniform sampler2D uBase,uLow,uUp;uniform vec4 uLt,uUt,uEdge,uBc;uniform float uMix,uPull;varying vec2 v0,vF;varying vec4 vl0,vl1,vu0,vu1;${FILM}
 void main(){vec4 b=texture2D(uBase,clamp(v0,uEdge.xy,uEdge.zw));
 if(vF.x>.002){vec3 l=texture2D(uLow,vl0.xy).rgb*uLt.x;if(uLt.y>0.)l+=texture2D(uLow,vl0.zw).rgb*uLt.y;if(uLt.z>0.)l+=texture2D(uLow,vl1.xy).rgb*uLt.z;if(uLt.w>0.)l+=texture2D(uLow,vl1.zw).rgb*uLt.w;b.rgb=mix(b.rgb,l,vF.x);}
