@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { createMe } from './me.js';
+import { readTrack, lipsAt } from './lips.js';
 import { V, C, TAU, clamp, lerp, damp, smooth, ease, json, merge, mesh, paper, tinted, put, beside, reduced } from './kit.js';
 
 const TALL = 9, FAR = 30; // the figure is nine units high and is looked at from thirty away
@@ -41,7 +42,7 @@ export async function createGuide(ctx) {
   const box = $('#talk'), text = box.querySelector('p'), skip = box.querySelector('button'), help = $('#help'), tools = $('#tools'), panel = $('#panel');
   const now = { x: 0, y: 0, h: 0, turn: 0 }, ridden = { x: 0, y: 0, h: 0, ok: false }, qRide = new THREE.Quaternion(), qSit = new THREE.Quaternion(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = V(), v = V();
   const shown = { x: 0, y: 0, h: 0 }, told = new Set(), ptr = { x: 0, y: 0, t: -9 };
-  let sit = 1, vis = 0, placed = false, talk = null, due = null, act = null, quiet = false, skips = 0, was = audio.on, done = -9, blink = 2, lid = 0, beat = 0, look = 0, nod = 0, dart = 0, seal = 0, bw = 0, bh = 0, over = '', next = false;
+  let sit = 1, vis = 0, placed = false, talk = null, due = null, act = null, quiet = false, skips = 0, was = audio.on, done = -9, blink = 2, lid = 9, beat = 0, look = 0, nod = 0, bw = 0, bh = 0, over = '', next = false, was2 = 0; const gaze = { x: 0, y: 0 }, mood = { happy: 0, brow: 0, smile: 0 }, shape = { rest: 1 }, aimed = {};
 
   // ---- where the figure belongs right now ----------------------------------
   // on an upright phone the opening leaves whatever room is above the words
@@ -67,7 +68,7 @@ export async function createGuide(ctx) {
 
   // ---- speech ---------------------------------------------------------------
   function say(id, from = 0) {
-    const L = lines[id]; if (!L) return; hush(); if (S.mode === 'dock' && id !== 'end') ctx.ui.closeTop(); told.add(id); done = 1e9; const T = talk = { id, L, t: from, i: -1, wait: 0, last: -1, still: 0 }; voice(T); ctx.ui.hearing(true);
+    const L = lines[id]; if (!L) return; hush(); if (S.mode === 'dock' && id !== 'end') ctx.ui.closeTop(); told.add(id); done = 1e9; const T = talk = { id, L, t: from, i: -1, wait: 0, last: -1, still: 0, track: L.v && readTrack(L.v) }; voice(T); ctx.ui.hearing(true);
   }
   function voice(T) { // give the recording a moment to arrive; the captions never wait for long
     if (!audio.on) return; T.wait = 2.5; audio.speak(T.L.f || T.id, () => talk === T ? T.t : -1).then(() => T.wait = 0, () => T.wait = 0);
@@ -90,7 +91,6 @@ export async function createGuide(ctx) {
     if (T.t >= L.t + .15) { hush(); return 0; }
     const f = T.t * 25, a = Math.floor(f), d = (s, k) => +(s[k] ?? 0) / 9; return T.mute || T.wait > 0 ? 0 : lerp(d(L.j, a), d(L.j, a + 1), f - a);
   }
-  const lips = () => { if (!talk || talk.mute) return .5; const k = Math.floor(talk.t * 25); return +(talk.L.w[k] ?? 5) / 9; };
 
   // ---- body language --------------------------------------------------------
   function moves(dt, open) {
@@ -103,17 +103,23 @@ export async function createGuide(ctx) {
       const P = POSE[want[i]], s = a.s, k = 1 - Math.exp(-(want[i] === 'point' ? 6 : 7.5) * dt), wag = want[i] === 'wave' ? Math.sin(t * 9) * .5 : want[i] === 'cheer' ? Math.sin(t * 13 + i) * .22 : 0, lift = want[i] === 'knee' ? 0 : calm ? 0 : beat * .42 + Math.sin(t * 2.1 + i * 2) * .07, pl = P.pole || [1, -.6, -.5];
       a.t.lerp(v.set((P.t[0] + wag) * s, P.t[1] + lift, P.t[2] + (want[i] === 'point' ? beat * .2 : 0)), k); a.pole.lerp(v.set(pl[0] * s, pl[1], pl[2]), k); a.n.lerp(v.set(P.n[0] * s, P.n[1], P.n[2]), k); a.curl = lerp(a.curl, P.curl, k); a.point = lerp(a.point, P.point || 0, k); a.flex = lerp(a.flex, P.flex || 0, k); me.bend(a);
     });
-    // the head looks at you, at the project it is pointing to, or after your pointer
-    const pointing = plan[1] === 'point' && talk && talk.t - talk.L.c[talk.i][0] < 1.3, free = idle && t - ptr.t < 4 && sit > .5, W = innerWidth, H = innerHeight;
-    // The picture only knows its own side of the head, so the head never turns far from the viewer; the eyes do the rest.
-    const face = now.turn * sit, aim = pointing ? .62 * flip : free ? clamp((ptr.x - shown.x) / W * 1.5, -.55, .55) : 0, yaw = clamp(-face * .75 + aim + (aim ? 0 : Math.sin(t * .37) * .09 + Math.sin(t * .83) * .05), Math.max(-.36 - face, -.45), Math.min(.36 - face, .45)), dip = free ? clamp((ptr.y - (shown.y - shown.h * .68)) / H * .9, -.2, .24) : 0, tip = dip + .02 + Math.sin(t * .51) * .03 + beat * .07;
-    look = damp(look, yaw, pointing || free ? 5 : 3, dt); nod = damp(nod, tip, 6, dt); me.neck.rotation.set(nod * .4, look * .4, Math.sin(t * .6) * .015 + beat * .015); me.hd.rotation.set(nod * .6, look * .6, Math.sin(t * .43) * .025);
-    dart = damp(dart, clamp((aim - face - look) * .24, -.1, .1), 14, dt); me.eyes.forEach(x => x.look(dart + (calm || t % 5.3 > .5 ? 0 : .02), clamp((nod - dip) * .2, -.04, .04)));
-    me.torso.rotation.set(beat * .025, look * .1, Math.sin(t * .7) * .012); me.torso.scale.setScalar(1 + Math.sin(t * 1.7) * .006); me.root.position.y = calm ? 0 : Math.sin(t * 1.15) * .1 * sit;
-    if ((blink -= dt) < 0) { lid = 1; blink = 1.6 + (Math.sin(t * 77.7) * .5 + .5) * 3.6; } lid = Math.max(0, lid - dt * 6.5); me.set('blink', Math.sin(Math.min(1, lid) * Math.PI) ** .7);
-    // the picture smiles with its lips apart, so between two sounds they have to be brought together
-    const w = lips(), telling = talk && !talk.mute && talk.wait <= 0; seal = damp(seal, telling ? clamp(1 - open * 2.6) * .92 : 0, telling ? 26 : 6, dt);
-    me.set('jaw', open * .9); me.set('shut', seal); me.set('wide', open * clamp((w - .5) * 2) * .8); me.set('round', Math.min(1, open * 1.5) * clamp((.5 - w) * 2) * .95); me.set('smile', damp(me.face.morphTargetInfluences[5], plan[1] === 'wave' || plan[1] === 'cheer' ? .55 : telling ? .12 : .05, 4, dt)); me.set('brow', damp(me.face.morphTargetInfluences[4], plan[1] === 'one' || pointing ? .75 : beat * .5, 5, dt));
+    // the head looks at you, at the project it is pointing to, or after your pointer; the eyes get there first
+    const telling = talk && !talk.mute && talk.wait <= 0, pointing = plan[1] === 'point' && talk && talk.t - talk.L.c[talk.i][0] < 1.6, free = idle && t - ptr.t < 4 && sit > .5, W = innerWidth, H = innerHeight, glance = !pointing && !free && !calm && t % 7.3 > 6.4 ? Math.sin(Math.floor(t / 7.3) * 9.7) * .5 : 0;
+    const face = now.turn * sit, aim = pointing ? .74 * flip : free ? clamp((ptr.x - shown.x) / W * 1.6, -.62, .62) : glance, yaw = clamp(-face * .8 + aim * .8 + (aim ? 0 : Math.sin(t * .37) * .1 + Math.sin(t * .83) * .06), -.85, .85), dip = free ? clamp((ptr.y - (shown.y - shown.h * .68)) / H, -.24, .28) : 0, tip = dip + Math.sin(t * .51) * .03 + beat * .08;
+    look = damp(look, yaw, pointing || free ? 5 : 3, dt); nod = damp(nod, tip, 7, dt); me.neck.rotation.set(nod * .4, look * .4, Math.sin(t * .6) * .015 - look * .06 + beat * .015); me.hd.rotation.set(nod * .6, look * .6, Math.sin(t * .43) * .03 - look * .05);
+    me.torso.rotation.set(beat * .025, look * .12, Math.sin(t * .7) * .012); me.torso.scale.setScalar(1 + Math.sin(t * 1.7) * .006); me.root.position.y = calm ? 0 : Math.sin(t * 1.15) * .1 * sit;
+    const glad = plan[1] === 'wave' || plan[1] === 'cheer', up = plan[1] === 'one' || pointing;
+    gaze.x = damp(gaze.x, clamp((aim - face - look) * 2.6, -1, 1), 18, dt); gaze.y = damp(gaze.y, clamp((nod - dip) * 2.2, -1, 1), 18, dt); mood.happy = damp(mood.happy, glad ? .9 : telling ? .15 : .3, 5, dt); mood.brow = damp(mood.brow, up ? .7 : telling ? clamp(beat * 1.2 - .5) : 0, 6, dt); mood.smile = damp(mood.smile, glad ? .85 : 0, 6, dt);
+    if ((blink -= dt) < 0 || (lid > 1 && Math.abs(aim - was2) > .4)) { lid = 0; blink = Math.sin(t * 77.7) > .7 ? .32 : 1.8 + (Math.sin(t * 51.3) * .5 + .5) * 3.4; } was2 = aim; lid += dt; const shut = lid < .07 ? smooth(0, .07, lid) : 1 - smooth(.1, .24, lid);
+    see(shut); mouth(dt, open, telling);
+  }
+  // eyes and brows: what they do together adds up to one
+  function see(shut) {
+    const x = Math.abs(gaze.x) * .9, y = Math.abs(gaze.y) * .6, b = mood.brow, h = mood.happy * .7, k = Math.max(1, x + y + b + h), o = (1 - shut) / k; me.head.see({ shut, open: Math.max(0, (1 - shut) - (x + y + b + h) * o), [gaze.x < 0 ? 'left' : 'right']: x * o, [gaze.y < 0 ? 'down' : 'up']: y * o, brow: b * o, happy: h * o });
+  }
+  function mouth(dt, open, telling) {
+    let k = 9; if (telling) { k = 40; if (talk.track) lipsAt(talk.track, talk.t + .045, open, aimed); else { for (const n in aimed) delete aimed[n]; aimed.ah = open; aimed.rest = 1 - open; } } else { for (const n in aimed) delete aimed[n]; aimed.smile = mood.smile; aimed.rest = 1 - mood.smile; }
+    k = 1 - Math.exp(-k * dt); let sum = 0; for (const n in aimed) if (!(n in shape)) shape[n] = 0; for (const n in shape) { shape[n] = lerp(shape[n], aimed[n] || 0, k); if (shape[n] < .008 && !aimed[n]) delete shape[n]; else sum += shape[n]; } for (const n in shape) shape[n] /= sum; me.head.say(shape);
   }
 
   function bubble() {
@@ -124,7 +130,7 @@ export async function createGuide(ctx) {
   }
 
   const api = {
-    say, hush, me, lines, told, get talking() { return !!talk && !talk.mute; }, get quiet() { return quiet; },
+    say, hush, me, lines, told, where: () => ({ ...shown }), get talking() { return !!talk && !talk.mute; }, get quiet() { return quiet; },
     // the guided tour moves on once the story here has been told
     done: (secs = 9) => !talk && !due && (next || (secs > 7 && S.t - done > 1.1)),
     greet(brief) { due = { id: brief ? 'hello' : 'welcome', at: S.t + 1.15, ok: () => S.mode === 'fly' }; },
@@ -155,7 +161,7 @@ export async function createGuide(ctx) {
       cam.aspect = W / H; cam.fov = 2 * Math.atan(H / shown.h * TALL / 2 / FAR) * 180 / Math.PI; cam.setViewOffset(W, H, W / 2 - shown.x, H / 2 - (shown.y - shown.h / 2), W, H); cam.updateMatrixWorld();
       // the cloud takes the light of the sky, the figure a breath of it
       const c = sky.cur; key.color.copy(c.sun).lerp(v1.set('#fff3e2'), .55); hemi.color.copy(c.hemi).lerp(v1.set('#fff'), .45); hemi.groundColor.copy(c.ground).lerp(v1.set('#6a78b8'), .5); v1.copy(c.hemi).lerp(c.sun, .5); v1.multiplyScalar(1 / Math.max(v1.r, v1.g, v1.b, .01)); me.U.uTint.value.set(1, 1, 1).lerp(v1, .14);
-      moves(dt, speaking(dt)); bubble();
+      moves(dt, speaking(dt)); me.head.update(cam.position); bubble();
     }
   };
   const v1 = C('#fff');
