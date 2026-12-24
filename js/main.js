@@ -11,7 +11,6 @@ import { createAudio } from './audio.js';
 import { createWonders } from './wonders.js';
 import { createSetting, createGates } from './setting.js';
 import { createDeep, SEA, ABYSS } from './deep.js';
-import { createGuide } from './guide.js';
 
 const RING = 400, HEIGHT = { topaz: 18, emerald: -26, diamond: 30, pearl: -34, coral: 6, hessonite: 34, sapphire: -8, cat: 24, ruby: 0 };
 const q = new URLSearchParams(location.search), STILL = q.has('still');
@@ -33,6 +32,8 @@ S.ctx = ctx;
 const worlds = {}, raycaster = new THREE.Raycaster();
 function place(s) { if (s.dir === null) return V(0, 0, 0); const a = s.dir * Math.PI / 180, R = s.at?.r ?? RING; return V(Math.sin(a) * R, s.at?.y ?? HEIGHT[s.id], -Math.cos(a) * R); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// The figure comes on its own: if one of its files cannot load, the site works without it.
+const guideCode = import('./guide.js').catch(() => wait(800).then(() => import('./guide.js?again'))); guideCode.catch(() => { });
 // If one island cannot load, a plain one takes its place, so the story and links are still there.
 async function island(s, group) {
   try {
@@ -55,7 +56,7 @@ async function build() {
     worlds[s.id] = w; S.worlds.push(w); ui.loaded(s.id, ++i / STONES.length); await wait();
   }
   ctx.worlds = worlds; ctx.f = f; ctx.chart = chart; ctx.tour = tour; ctx.wonders = createWonders(ctx); ctx.setting = createSetting(ctx); ctx.gates = createGates(ctx); ctx.deep = createDeep(ctx);
-  ctx.guide = await createGuide(ctx).catch(e => { console.error('The guide could not come.', e); return null; }); document.body.classList.toggle('guided', !!ctx.guide); // the stories are all in words too
+  ctx.guide = await guideCode.then(m => m.createGuide(ctx)).catch(e => { console.error('The guide could not come.', e); return null; }); document.body.classList.toggle('guided', !!ctx.guide); // the stories are all in words too
 }
 
 // ---- input ----------------------------------------------------------------
