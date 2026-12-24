@@ -40,11 +40,11 @@ export function createSky(scene) {
       vec3 c=ramp((i+.5)/L);
       float sh=smoothstep(.0,.42,f);              // shadow the sheet above drops on this one
       c*=mix(.52,1.,mix(1.,sh,uBand+.35));
-      c+=c*.5*smoothstep(1.-w*2.5,1.,f)*smoothstep(.5,.1,w); // lit torn edge
+      c+=c*.5*smoothstep(1.-w*2.5,1.,f)*(1.-smoothstep(.1,.5,w)); // lit torn edge
       c*=.94+.12*vnoise(d*260.);                  // pulp
       float s=max(0.,dot(d,uSunDir));c+=uSunCol*(pow(s,9.)*.22+pow(s,120.)*.5)*(1.-.6*uLift);
       // pinholes with light behind them
-      vec3 g=d*150.;vec3 id=floor(g);float r=h31(id);vec3 o=fract(g)-.5;float st=smoothstep(.16,.02,length(o))*step(.988,r);
+      vec3 g=d*150.;vec3 id=floor(g);float r=h31(id);vec3 o=fract(g)-.5;float st=(1.-smoothstep(.02,.16,length(o)))*step(.988,r);
       c+=vec3(1.,.9,.75)*st*uStars*smoothstep(.42,.9,h)*(1.6+sin(uTime*(1.+r*2.)+r*90.));
       c+=uSunCol*uBloomSky*pow(max(0.,1.-abs(d.y-.1)),3.)*.35;
       gl_FragColor=vec4(c,1.);
@@ -58,7 +58,7 @@ export function createSky(scene) {
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(p, 3)); dg.setAttribute('k', new THREE.BufferAttribute(k, 1));
   const dust = new THREE.Points(dg, shader({
     transparent: true, depthWrite: false, uniforms: { uCam: { value: V() }, uSunCol: G.uSunCol, uBox: { value: 150 } },
-    vertexShader: `attribute float k;uniform vec3 uCam;uniform float uTime,uBox,uPix;varying float vA,vK;void main(){vec3 w=position*uBox+vec3(sin(uTime*.3+k*40.),uTime*(.6+k)*-.5,cos(uTime*.23+k*70.))*1.2;w=mod(w-uCam,uBox)-uBox*.5+uCam;vec4 m=viewMatrix*vec4(w,1.);float d=length(w-uCam);vA=smoothstep(uBox*.5,uBox*.3,d)*smoothstep(1.5,6.,d);vK=k;gl_Position=projectionMatrix*m;gl_PointSize=uPix*(.05+.14*k*k)/-m.z*1.6;}`,
+    vertexShader: `attribute float k;uniform vec3 uCam;uniform float uTime,uBox,uPix;varying float vA,vK;void main(){vec3 w=position*uBox+vec3(sin(uTime*.3+k*40.),uTime*(.6+k)*-.5,cos(uTime*.23+k*70.))*1.2;w=mod(w-uCam,uBox)-uBox*.5+uCam;vec4 m=viewMatrix*vec4(w,1.);float d=length(w-uCam);vA=(1.-smoothstep(uBox*.3,uBox*.5,d))*smoothstep(1.5,6.,d);vK=k;gl_Position=projectionMatrix*m;gl_PointSize=uPix*(.05+.14*k*k)/-m.z*1.6;}`,
     fragmentShader: `varying float vA,vK;uniform vec3 uSunCol;uniform float uTime;void main(){vec2 q=gl_PointCoord-.5;float a=uTime*(vK-.5)*3.+vK*9.;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float d=max(abs(q.x)*1.5,abs(q.y));if(d>.42)discard;gl_FragColor=vec4(uSunCol*(.55+vK*.6),vA*.75);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

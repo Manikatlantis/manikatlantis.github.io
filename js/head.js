@@ -3,7 +3,7 @@
 // All four are first drawn solid, the nearest one on top: together they give the outline, with an ear that only one angle can see. Then
 // the other three are mixed in.
 import * as THREE from '../vendor/three.module.js';
-import { V, clamp, json, smooth } from './kit.js';
+import { V, clamp, json, lerp, smooth } from './kit.js';
 
 // The site ends in a film curve that bends all colors. This is that curve backwards, so that the figure keeps the colors of its picture.
 const inv = (...a) => new THREE.Matrix3().set(...a).invert();
@@ -63,7 +63,7 @@ export async function createHead(U) {
   }
   const between = (list, x, a = .24) => { let i = 0; while (i < list.length - 2 && x > list[i + 1]) i++; const f = list.length < 2 ? 0 : clamp((x - list[i]) / (list[i + 1] - list[i]), 0, 1); return [i, smooth(a, 1 - a, f)]; };
   const api = {
-    group, mouth, eyes, views, layers, yaw: 0, pitch: 0,
+    group, mouth, eyes, views, layers, core: null, yaw: 0, pitch: 0,
     /** from: where the viewer is, in world coordinates */
     update(from) {
       group.updateWorldMatrix(true, false); c.copy(center).applyMatrix4(group.matrixWorld); d.copy(from).sub(c).normalize(); group.getWorldQuaternion(q); d.applyQuaternion(q.invert()); d.y = -d.y; d.z = -d.z;
@@ -72,8 +72,10 @@ export async function createHead(U) {
       const [r, fr] = between(tilt, back ? 4 : pitch, .36), near = [];
       [[r, 1 - fr], [r + 1, fr]].forEach(([i, w]) => { const row = rows[i]; if (!row) return; const [k, f] = between(row.map(v => v.a[0]), yaw); for (const [v, u] of [[row[k], w * (1 - f)], [row[k + 1], w * f]]) if (v && (u > .004 || Math.abs(v.a[0]) < 40)) near.push([v, u, Math.abs(v.a[0]) < 40 ? 1 : smooth(0, .3, u)]); });
       near.sort((a, b) => a[1] - b[1]); let sum = near.at(-1)[1]; const plan = near.map((e, i) => i < near.length - 1 ? [e[0], e[2], PULL * (1 - smooth(0, .5, e[1]))] : [e[0], 1, 0]); api.near = near.length; for (const e of near.slice(0, -1).reverse()) if (e[1] > .004) plan.push([e[0], e[1] / (sum += e[1]), PULL * (1 - smooth(0, .5, e[1]))]);
+      const far = Math.hypot(Math.max(0, Math.abs(yaw + 1) - 58), Math.max(0, Math.abs(pitch) - 30)), turned = Math.max(Math.abs(yaw), Math.abs(pitch) * 1.7), seen = 1 - smooth(1, 12, far); // past the drawn angles the closed head takes over
+      if (api.core) { api.core.visible = turned > 38; api.core.scale.setScalar(lerp(.865, .99, 1 - seen)); }
       layers.forEach(({ x: o, u }, k) => {
-        const e = plan[k]; o.visible = !!e; if (!e) return; const v = e[0]; u.uMix.value = e[1]; u.uPull.value = e[2]; if (o.geometry !== v.g) o.geometry = v.g; u.uBc.value.fromArray(v.b); u.uEdge.value.fromArray(v.e); u.uEx.value.fromArray(v.x); u.uEy.value.fromArray(v.y);
+        const e = plan[k]; o.visible = !!e && seen > .01; if (!o.visible) return; const v = e[0]; u.uMix.value = e[1] * seen; u.uPull.value = e[2]; if (o.geometry !== v.g) o.geometry = v.g; u.uBc.value.fromArray(v.b); u.uEdge.value.fromArray(v.e); u.uEx.value.fromArray(v.x); u.uEy.value.fromArray(v.y);
         pick(mouth, v.low, u.uLw.value, u.uLt.value, u.uLc.value, u.uLr.value, true); pick(eyes, v.up, u.uUw.value, u.uUt.value, u.uUc.value, u.uUr.value, false);
       });
     },

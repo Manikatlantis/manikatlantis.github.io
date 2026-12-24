@@ -52,8 +52,8 @@ export async function create({ group, S, ui, audio, camera, sky, eng, scene }) {
   const moon = new THREE.Mesh(new THREE.CircleGeometry(96, 64), shader({
     transparent: true, depthWrite: false, uniforms: { uNear: { value: 0 } }, vertexShader: `varying vec2 vP;void main(){vP=position.xy/96.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader: `varying vec2 vP;uniform float uNear,uTime;${NOISE}void main(){float r=length(vP),R=.62;vec3 c=mix(vec3(.96,.93,.82),vec3(.70,.76,.86),smoothstep(.42,.60,fbm(vec3(vP*3.1+4.,1.))));
-      for(int i=0;i<9;i++){float k=float(i);vec2 o=vec2(h21(vec2(k,3.)),h21(vec2(k,8.)))-.5;float q=.035+.075*h21(vec2(k,1.)),d=length(vP-o*.95);c*=1.-.16*smoothstep(q,q*.86,d);c+=.09*smoothstep(.02,0.,abs(d-q))*step(vP.y,o.y*.95);}
-      float w=fwidth(r)*1.5,disc=smoothstep(R+w,R-w,r);c*=.93+.1*vnoise(vec3(vP*90.,2.));float halo=exp(-max(0.,r-R)*7.)*.34*smoothstep(1.,.8,r)+smoothstep(.012,0.,abs(r-R-.13))*.10;gl_FragColor=vec4(mix(vec3(.55,.70,1.),c*.86,disc),max(disc,halo)*uNear);
+      for(int i=0;i<9;i++){float k=float(i);vec2 o=vec2(h21(vec2(k,3.)),h21(vec2(k,8.)))-.5;float q=.035+.075*h21(vec2(k,1.)),d=length(vP-o*.95);c*=1.-.16*(1.-smoothstep(q*.86,q,d));c+=.09*(1.-smoothstep(0.,.02,abs(d-q)))*step(vP.y,o.y*.95);}
+      float w=fwidth(r)*1.5,disc=(1.-smoothstep(R-w,R+w,r));c*=.93+.1*vnoise(vec3(vP*90.,2.));float halo=exp(-max(0.,r-R)*7.)*.34*(1.-smoothstep(.8,1.,r))+(1.-smoothstep(0.,.012,abs(r-R-.13)))*.10;gl_FragColor=vec4(mix(vec3(.55,.70,1.),c*.86,disc),max(disc,halo)*uNear);
       #include <colorspace_fragment>
     }` })); moon.renderOrder = -98; moon.frustumCulled = false; group.add(moon);
   const dusk = glow('#ff9a4e', 1, 0); dusk.scale.set(330, 74, 1); dusk.position.set(-52, 6, -178); dusk.renderOrder = -5; group.add(dusk);

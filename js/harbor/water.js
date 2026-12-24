@@ -77,9 +77,9 @@ export function createWater({ coast, small, scene, group }) {
       // shallow water over the lower sheets of paper
       col=mix(col,vec3(.05,.42,.46)*(.55+.6*uLamps*.5),exp(-shore*.42)*.62);
       // depth lines, slowly drifting out to sea
-      float t=log2(shore*.5+1.)*2.6-uTime*.045+a*.16,w=fwidth(t)*1.1+1e-4,l=abs(fract(t)-.5);float ring=smoothstep(w,0.,.5-l)*exp(-shore*.028)*smoothstep(.35,1.4,shore);
+      float t=log2(shore*.5+1.)*2.6-uTime*.045+a*.16,w=fwidth(t)*1.1+1e-4,l=abs(fract(t)-.5);float ring=(1.-smoothstep(0.,w,.5-l))*exp(-shore*.028)*smoothstep(.35,1.4,shore);
       col+=vec3(.10,.72,.68)*ring*(.34+.4*exp(-shore*.1));
-      col+=vec3(.75,1.,.95)*smoothstep(.5,.0,abs(shore-.35-.22*sin(uTime*.8+at.x*.6+at.y*.4)))*.35;
+      col+=vec3(.75,1.,.95)*(1.-smoothstep(.0,.5,abs(shore-.35-.22*sin(uTime*.8+at.x*.6+at.y*.4))))*.35;
       // the ink of the chart
       vec2 ink=texture2D(uInk,c/${CHART.toFixed(1)}+.5+tilt*.0009).rg;col+=(vec3(.12,.78,.74)*ink.r*.75+vec3(1.,.72,.28)*ink.g*.6)*(.75+.5*a)*uNames;
       // moonlight and the beam, broken by the waves
@@ -88,7 +88,7 @@ export function createWater({ coast, small, scene, group }) {
       col+=vec3(.70,.80,1.)*path*mix(smoothstep(.6,.84,g1)*.55+smoothstep(.66,.86,g2)*.6+.05,.40,far);
       float beam=swept(vAt,.075);col+=vec3(1.,.76,.42)*beam*(.10+.9*smoothstep(.12,.42,b+f*.6));
       // touch the water and the small life in it lights up
-      vec2 cell=at*2.3+a*.8,ci=floor(cell),co=fract(cell)-.5-(vec2(h21(ci),h21(ci+7.))-.5)*.5;float plankton=smoothstep(.26,.04,length(co))*step(.35,h21(ci+3.))*(.55+.45*sin(uTime*5.+h21(ci+11.)*40.));
+      vec2 cell=at*2.3+a*.8,ci=floor(cell),co=fract(cell)-.5-(vec2(h21(ci),h21(ci+7.))-.5)*.5;float plankton=(1.-smoothstep(.04,.26,length(co)))*step(.35,h21(ci+3.))*(.55+.45*sin(uTime*5.+h21(ci+11.)*40.));
       for(int i=0;i<12;i++){float age=uTime-uTouch[i].z;if(age<4.){float d=length(at-uTouch[i].xy),R=1.6+age*3.4;float g=exp(-pow(d/R,2.)*3.)*exp(-age*1.5)+exp(-pow(d-R*1.5,2.)*2.)*exp(-age*1.7)*.7;col+=vec3(.08,.95,.85)*g*(.26+1.15*plankton)*.62;}}
       gl_FragColor=vec4(fogged(col,vD),edge*(1.-uFar));
       #include <tonemapping_fragment>

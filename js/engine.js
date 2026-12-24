@@ -14,17 +14,17 @@ const Grade = {
   void main(){
     vec2 c=vUv-.5;float r=length(c*vec2(uAsp,1.)/max(uAsp,1.)*1.6);vec2 uv=vUv;
     // kaleidoscope: the view folded on itself, as if seen through a cut stone
-    if(uGlass>.001){vec2 q=c*vec2(uAsp,1.);float a=atan(q.y,q.x)+uTime*.05;float s=6.2831/8.;a=abs(mod(a,s)-s*.5);vec2 k=vec2(cos(a),sin(a))*length(q)/vec2(uAsp,1.)+.5;k=abs(fract(k*.5)*2.-1.);uv=mix(uv,k,smoothstep(0.,1.,uGlass)*step(length(q),2.));}
+    if(uGlass>.001){vec2 q=c*vec2(uAsp,1.);float a=atan(q.y,q.x+1e-6)+uTime*.05;float s=6.2831/8.;a=abs(mod(a,s)-s*.5);vec2 k=vec2(cos(a),sin(a))*length(q)/vec2(uAsp,1.)+.5;k=abs(fract(k*.5)*2.-1.);uv=mix(uv,k,smoothstep(0.,1.,uGlass)*step(length(q),2.));}
     float ab=(.0011+uSpeed*.006)*r*r;
     vec3 col=vec3(texture2D(tDiffuse,uv+c*ab).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-c*ab).b);
     if(uSpeed>.02){vec3 b=vec3(0.);for(int i=1;i<=5;i++){b+=texture2D(tDiffuse,uv-c*r*uSpeed*.028*float(i)).rgb;}col=mix(col,b/5.,uSpeed*smoothstep(.15,.9,r)*.8);}
     col*=1.-smoothstep(.55,1.5,r)*.42;
     float g=h21(gl_FragCoord.xy+fract(uTime)*91.)-.5;col+=g*.028*(1.-uCalm);
-    col=mix(col,uFlashCol,uFlash*(.35+.65*smoothstep(1.2,.0,r)));
+    col=mix(col,uFlashCol,uFlash*(.35+.65*(1.-smoothstep(.0,1.2,r))));
     // iris in the outline of a cut gem
-    vec2 q=c*vec2(uAsp,1.);float a=atan(q.y,q.x),s=6.2831/8.;float d=length(q)*cos(mod(a,s)-s*.5);
-    float ir=uIris*1.35;float m=smoothstep(ir,ir-.006,d);col=mix(uIrisCol,col,m);
-    col+=vec3(1.,.8,.5)*(smoothstep(.02,.0,abs(d-ir))*step(.002,uIris)*step(uIris,.985));
+    vec2 q=c*vec2(uAsp,1.);float a=atan(q.y,q.x+1e-6),s=6.2831/8.;float d=length(q)*cos(mod(a,s)-s*.5);
+    float ir=uIris*1.35;float m=(1.-smoothstep(ir-.006,ir,d));col=mix(uIrisCol,col,m);
+    col+=vec3(1.,.8,.5)*((1.-smoothstep(.0,.02,abs(d-ir)))*step(.002,uIris)*step(uIris,.985));
     gl_FragColor=vec4(col,1.);}`
 };
 
@@ -44,11 +44,11 @@ export function createEngine(canvas) {
   // ShaderPass clones uniforms, so tie the shared clock back in
   grade.uniforms.uTime = grade.material.uniforms.uTime = G.uTime;
   composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grade);
-  let scale = 1;
+  let scale = 1, blank = true; // a new size empties the canvas: the frame after it must be drawn
   const maxDpr = () => [1, 1.35, 1.75][tier];
   function resize() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, maxDpr()) * scale;
-    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+    blank = true; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
     bloom.resolution.set(w * dpr / 2, h * dpr / 2);
     camera.aspect = w / h; camera.updateProjectionMatrix(); grade.uniforms.uAsp.value = w / h; G.uPix.value = h * dpr;
   }
@@ -61,5 +61,5 @@ export function createEngine(canvas) {
     else if (ms > 30 && tier > 0) { tier--; renderer.shadowMap.autoUpdate = tier > 0; cool = 3; resize(); }
     else if (ms < 13 && scale < 1) { scale = Math.min(1, scale + .08); resize(); cool = 6; }
   }
-  return { renderer, scene, camera, composer, bloom, grade: grade.uniforms, resize, govern, get tier() { return tier; }, set tier(v) { tier = v; resize(); }, render() { composer.render(); } };
+  return { renderer, scene, camera, composer, bloom, grade: grade.uniforms, resize, govern, get tier() { return tier; }, set tier(v) { tier = v; resize(); }, get blank() { return blank; }, render() { blank = false; composer.render(); } };
 }

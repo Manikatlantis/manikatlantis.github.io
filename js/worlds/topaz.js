@@ -62,9 +62,9 @@ export async function create({ group, ui, audio, S }) {
   const spray = []; for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(.35 + r() * .5, 6), paper(['#fff4dd', '#9fd0cb', '#ffd25e'][i % 3], { side: THREE.DoubleSide })); m.visible = false; root.add(m); spray.push({ m, v: V(), l: 0 }); }
 
   let churn = 0, vel = 0, power = 0, idx = 0, off = 0, auto = 5;
-  function pull() { vel += 2.6; power = 1; const t = T[idx % T.length]; idx++; T.forEach(o => { if (idx > T.length && o === t) o.k = 0; }); t.on = 1; t.k = 0; t.a = idx * 2.4; ui.say(t.name, 2600); audio.hit(62, .5); for (let i = 0; i < 6; i++) audio.note(4 + i * 2 % 9, .12, 0); [0, 2, 4, 6].forEach((d, i) => setTimeout(() => audio.note(5 + d, .22), 120 * i)); for (const s of spray) { s.l = 1 + r(); s.m.visible = true; const a = r() * TAU; s.m.position.set(Math.cos(a) * 13, -2, Math.sin(a) * 13); s.v.set(Math.cos(a) * (4 + r() * 8), 13 + r() * 14, Math.sin(a) * (4 + r() * 8)); } }
+  function pull() { S.ctx?.guide?.act('pull', 5); vel += 2.6; power = 1; const t = T[idx % T.length]; idx++; T.forEach(o => { if (idx > T.length && o === t) o.k = 0; }); t.on = 1; t.k = 0; t.a = idx * 2.4; ui.say(t.name, 2600); audio.hit(62, .5); for (let i = 0; i < 6; i++) audio.note(4 + i * 2 % 9, .12, 0); [0, 2, 4, 6].forEach((d, i) => setTimeout(() => audio.note(5 + d, .22), 120 * i)); for (const s of spray) { s.l = 1 + r(); s.m.visible = true; const a = r() * TAU; s.m.position.set(Math.cos(a) * 13, -2, Math.sin(a) * 13); s.v.set(Math.cos(a) * (4 + r() * 8), 13 + r() * 14, Math.sin(a) * (4 + r() * 8)); } }
   return {
-    r: 62, view: { target: V(0, 8, 0), r: 98, theta: .12, phi: 1.22, min: 46, max: 165, circle: 66, ch: 18, maxPhi: 1.5 }, gemAt: V(0, 50, 0), pull,
+    r: 62, view: { target: V(0, 8, 0), r: 98, theta: .12, phi: 1.22, min: 46, max: 165, circle: 66, ch: 18, maxPhi: 1.5 }, gemAt: V(0, 50, 0), pull, rope: () => [.004, .985].map(t => root.localToWorld(path(t))), // both ends of the serpent, for js/guide.js
     tools(el) { el.innerHTML = '<button>Pull the serpent</button>'; el.firstChild.onclick = pull; }, pointer(type, ray) { if (type === 'tap') { pull(); return true; } },
     enter() { auto = 3; },
     update(t, dt, near, here) {

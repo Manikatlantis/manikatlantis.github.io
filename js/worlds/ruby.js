@@ -43,7 +43,7 @@ export async function create({ group, S, ui, audio, camera, sky }) {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` })); dust.position.y = 18; dust.visible = false; group.add(dust);
-  const uB = { value: 0 }, back = new THREE.Mesh(new THREE.PlaneGeometry(30, 32), shader({ transparent: true, depthWrite: false, uniforms: { uB }, vertexShader: `varying vec2 vU;void main(){vU=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying vec2 vU;uniform float uB;void main(){float d=length(vU*vec2(1.25,1.));gl_FragColor=vec4(.008,.014,.05,uB*smoothstep(.5,.2,d)*.93);}` })); back.position.set(0, 18, -2.4); back.renderOrder = -1; back.visible = false; group.add(back);
+  const uB = { value: 0 }, back = new THREE.Mesh(new THREE.PlaneGeometry(30, 32), shader({ transparent: true, depthWrite: false, uniforms: { uB }, vertexShader: `varying vec2 vU;void main(){vU=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying vec2 vU;uniform float uB;void main(){float d=length(vU*vec2(1.25,1.));gl_FragColor=vec4(.008,.014,.05,uB*(1.-smoothstep(.2,.5,d))*.93);}` })); back.position.set(0, 18, -2.4); back.renderOrder = -1; back.visible = false; group.add(back);
 
   // From afar the stone wears the colours of the sky. Visit it and it turns the rose of a real ruby.
   const ROSE = [C('#ff5aa6'), C('#ffa67c')], ca1 = C('#fff'), ca2 = C('#fff'); let own = 0;

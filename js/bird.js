@@ -34,17 +34,19 @@ export function createBird(scene) {
     const m = new THREE.Mesh(g, shader({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: C('#ffc36b') }, uA: { value: 1 } }, vertexShader: `attribute float e;varying float v;void main(){v=e;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`, fragmentShader: `varying float v;uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC*1.5,pow(1.-v,2.)*uA*.6);}` }));
     m.frustumCulled = false; scene.add(m); return { m, pts: [], w };
   });
-  const q = V(), up = V(); let phase = 0, flap = 1, fold = 0;
+  const q = V(), up = V(), cool = C('#4fe8d8'), warm = [top.emissive.clone(), top.emissiveIntensity]; let phase = 0, flap = 1, fold = 0, lit = 0;
   return {
     root, body, neck, ribbons, wings, pos: root.position, quat: root.quaternion,
     set fold(v) { fold = v; }, trailColor(c) { ribbons.forEach(r => r.m.material.uniforms.uC.value.set(c)); },
     jewel(css, n) { // every stone you collect is set into the tail
       const a = (n - 5) * .118, j = new THREE.Mesh(new THREE.OctahedronGeometry(.13, 0), new THREE.MeshStandardMaterial({ color: css, emissive: css, emissiveIntensity: .8, roughness: .3, flatShading: true })); j.position.set(Math.sin(a) * 2.02, .24, Math.cos(a) * 2.02); j.scale.set(1, .7, 1.5); j.rotation.y = a; tail.add(j); this.trailColor(css);
     },
+    glow(v) { lit = Math.max(lit, v); }, // light runs through the paper when somebody lands on it or leaps off
     clearTrail() { ribbons.forEach(r => r.pts.length = 0); },
     update(dt, { speed = 0, turn = 0, climb = 0, calm = false } = {}) {
       // glide when fast and level, work when slow or climbing
       flap = damp(flap, calm ? .22 : clamp(.35 + climb * 1.2 + (speed < 26 ? .35 : 0) - (speed > 90 ? .3 : 0), .08, 1.2), 3, dt);
+      if (lit > 0) { lit = Math.max(0, lit - dt * 1.1); top.emissive.copy(warm[0]).lerp(cool, clamp(lit)); top.emissiveIntensity = warm[1] + lit * .75; }
       phase += dt * (3.2 + flap * 6.5); const s = Math.sin(phase), s2 = Math.sin(phase - .9), sweep = clamp(speed / 170) * .75;
       for (const w of wings) { const f = (s * .62 * flap + .16) * (1 - fold) + fold * 1.45; w.a.rotation.z = f * w.s; w.o.rotation.z = ((s2 * .75 * flap - .1) * (1 - fold) - fold * 2.6) * w.s; w.a.rotation.y = -(sweep * .7) * w.s; w.o.rotation.y = -sweep * .8 * w.s; }
       body.position.y = -s * .16 * flap; neck.rotation.set(-.12 + Math.sin(phase * .5) * .05 - climb * .3, -turn * .5, 0); tail.rotation.set(climb * .35 + s2 * .06 * flap, turn * .3, 0);

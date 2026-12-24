@@ -13,12 +13,12 @@ export function createDeep(ctx) {
   const surf = new THREE.Mesh(g, shader({
     side: THREE.DoubleSide, uniforms: { uDip, uAt, uRip, uBay, uSkyMid: G.uSkyMid, uSkyLow: G.uSkyLow, uSkyTop: G.uSkyTop, uSunCol: G.uSunCol, uLift: ctx.sky.u.uLift, uWater: ctx.sky.u.uWater, uDye: ctx.sky.u.uDye, uC: { value: V() } },
     vertexShader: `uniform float uTime,uRip;uniform vec3 uC,uAt;uniform vec4 uBay;varying vec3 vW;varying float vD,vH;${NOISE}
-    void main(){vec3 w=position;w.xz+=floor(uC.xz/21.6667)*21.6667;float h=vnoise(vec3(w.xz*.012,uTime*.12))*13.+vnoise(vec3(w.xz*.034+9.,uTime*.25))*5.;float d=length(w.xz-uAt.xz);h+=sin(d*.35-uRip*14.)*7.*exp(-uRip*1.3)*smoothstep(uRip*70.+10.,uRip*30.,d);vH=h;w.y=mix(-125.7,${SEA.toFixed(1)}+h-9.,smoothstep(uBay.z,uBay.w,length(w.xz-uBay.xy)));vW=w;vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`,
+    void main(){vec3 w=position;w.xz+=floor(uC.xz/21.6667)*21.6667;float h=vnoise(vec3(w.xz*.012,uTime*.12))*13.+vnoise(vec3(w.xz*.034+9.,uTime*.25))*5.;float d=length(w.xz-uAt.xz);h+=sin(d*.35-uRip*14.)*7.*exp(-uRip*1.3)*(1.-smoothstep(uRip*30.,uRip*70.+10.,d));vH=h;w.y=mix(-125.7,${SEA.toFixed(1)}+h-9.,smoothstep(uBay.z,uBay.w,length(w.xz-uBay.xy)));vW=w;vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`,
     fragmentShader: `varying vec3 vW;varying float vD,vH;uniform float uTime,uDip,uLift,uDye;uniform vec3 uSkyMid,uSkyLow,uSkyTop,uSunCol,uWater;${NOISE}${FOG_FRAG}
     void main(){float n=vnoise(vec3(vW.xz*.012,uTime*.12))*.72+vnoise(vec3(vW.xz*.034+9.,uTime*.25))*.28;float L=8.,lv=n*L,i=floor(lv),f=fract(lv),w=max(fwidth(lv),1e-4);float k=(i+.5)/L;
       vec3 deep=mix(vec3(.02,.05,.13),uSkyTop*.5,.35),mid=mix(vec3(.03,.24,.32),uSkyMid,mix(.2,.4,uLift)),hi=mix(vec3(.55,.8,.75),uSkyLow,mix(.36,.5,uLift));
       deep=mix(deep,uWater*.3,uDye);mid=mix(mid,uWater,uDye);hi=mix(hi,uWater*1.7+uSkyLow*.16,uDye);
-      vec3 c=mix(deep,mid,smoothstep(.15,.5,k));c=mix(c,hi,smoothstep(.55,.86,k));c*=mix(.62,1.,smoothstep(0.,.4,f));c+=hi*.55*smoothstep(1.-w*2.,1.,f)*smoothstep(.6,.1,w);
+      vec3 c=mix(deep,mid,smoothstep(.15,.5,k));c=mix(c,hi,smoothstep(.55,.86,k));c*=mix(.62,1.,smoothstep(0.,.4,f));c+=hi*.55*smoothstep(1.-w*2.,1.,f)*(1.-smoothstep(.1,.6,w));
       c*=.92+.16*vnoise(vec3(vW.xz*1.7,0.));
       if(!gl_FrontFacing)c=mix(vec3(.05,.28,.38),vec3(.5,.95,.9),pow(k,1.8))*1.1;
       gl_FragColor=vec4(fogged(c,vD*.82),1.);
@@ -26,7 +26,7 @@ export function createDeep(ctx) {
       #include <colorspace_fragment>
     }` })); surf.frustumCulled = false; scene.add(surf);
   const LN = 130, lg = new THREE.BufferGeometry(), lp = new Float32Array(LN * 3), lk = new Float32Array(LN); for (let i = 0; i < LN; i++) { const a = r() * TAU, q = 110 + Math.pow(r(), .7) * 560; lp[i * 3] = Math.cos(a) * q; lp[i * 3 + 2] = Math.sin(a) * q; lk[i] = r(); } lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('k', new THREE.BufferAttribute(lk, 1)); const uN = { value: 1 };
-  const lamps = new THREE.Points(lg, shader({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uN, uBay }, vertexShader: `attribute float k;uniform vec4 uBay;uniform float uTime,uPix,uN;varying float vA;${NOISE}void main(){vec3 w=position+vec3(sin(uTime*.05+k*40.),0.,cos(uTime*.04+k*70.))*16.;float h=vnoise(vec3(w.xz*.012,uTime*.12))*13.+vnoise(vec3(w.xz*.034+9.,uTime*.25))*5.;w.y=${SEA.toFixed(1)}+h-6.5;vec4 m=viewMatrix*vec4(w,1.);vA=(.75+.25*sin(uTime*(5.+k*4.)+k*60.))*uN*smoothstep(900.,300.,-m.z)*smoothstep(uBay.z,uBay.w,length(w.xz-uBay.xy));gl_Position=projectionMatrix*m;gl_PointSize=max(1.5,uPix*9./-m.z);}`, fragmentShader: `varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float c=exp(-d*d*28.)*1.6+exp(-d*d*4.)*.32;gl_FragColor=vec4(vec3(1.,.55,.18)*c*vA,1.);
+  const lamps = new THREE.Points(lg, shader({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uN, uBay }, vertexShader: `attribute float k;uniform vec4 uBay;uniform float uTime,uPix,uN;varying float vA;${NOISE}void main(){vec3 w=position+vec3(sin(uTime*.05+k*40.),0.,cos(uTime*.04+k*70.))*16.;float h=vnoise(vec3(w.xz*.012,uTime*.12))*13.+vnoise(vec3(w.xz*.034+9.,uTime*.25))*5.;w.y=${SEA.toFixed(1)}+h-6.5;vec4 m=viewMatrix*vec4(w,1.);vA=(.75+.25*sin(uTime*(5.+k*4.)+k*60.))*uN*(1.-smoothstep(300.,900.,-m.z))*smoothstep(uBay.z,uBay.w,length(w.xz-uBay.xy));gl_Position=projectionMatrix*m;gl_PointSize=max(1.5,uPix*9./-m.z);}`, fragmentShader: `varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float c=exp(-d*d*28.)*1.6+exp(-d*d*4.)*.32;gl_FragColor=vec4(vec3(1.,.55,.18)*c*vA,1.);
   #include <colorspace_fragment>
   }` })); lamps.frustumCulled = false; scene.add(lamps);
 

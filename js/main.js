@@ -229,8 +229,8 @@ function moveCamera(dt) {
     chartCam.vt *= Math.exp(-5 * dt); chartCam.theta += chartCam.vt * (1 - Math.exp(-5 * dt)) + (ptr.down || reduced() ? 0 : dt * .022); const asp = W / H, D = (asp < 1 ? 1160 / Math.pow(asp, .62) : 1260) * chartCam.z; fov = asp < 1 ? 58 : 44; sy = asp < 1 ? H * .1 : H * .045; if (wide) sx = 90;
     cam.pos.setFromSphericalCoords(D, chartCam.phi, chartCam.theta); m4.lookAt(cam.pos, V(0, -10, 0), UP); cam.q.setFromRotationMatrix(m4);
   } else {
-    const b = bird.root, back = 9.5 + f.speed * .035 + (S.auto ? 3 : 0); v1.set(0, 0, -1).applyQuaternion(b.quaternion); v2.copy(v1).setY(v1.y * .55).normalize();
-    cam.pos.copy(b.position).addScaledVector(v2, -back).add(V(0, 3.4, 0)); v3.copy(b.position).addScaledVector(v2, 16).add(V(0, 1.2, 0)); m4.lookAt(cam.pos, v3, UP); cam.q.setFromRotationMatrix(m4); cam.q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), f.roll * .22)); fov = 58 + smooth(40, 150, f.speed) * 20;
+    const b = bird.root, back = (6.9 + f.speed * .027 + (S.auto ? 2 : 0)) * (W < H ? 1.28 : 1); v1.set(0, 0, -1).applyQuaternion(b.quaternion); v2.copy(v1).setY(v1.y * .55).normalize();
+    cam.pos.copy(b.position).addScaledVector(v2, -back).add(V(0, 3, 0)); v3.copy(b.position).addScaledVector(v2, 16).add(V(0, 1.2, 0)); m4.lookAt(cam.pos, v3, UP); cam.q.setFromRotationMatrix(m4); cam.q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), f.roll * .22)); fov = 58 + smooth(40, 150, f.speed) * 20;
   }
   if (cam.k < 1) { cam.k = Math.min(1, cam.k + dt / cam.dur); const k = ease(cam.k); camera.position.lerpVectors(cam.from, cam.pos, k); camera.quaternion.slerpQuaternions(cam.fromQ, cam.q, k); }
   else if (S.mode === 'fly') { const k = 1 - Math.exp(-7 * dt); camera.position.lerp(cam.pos, S.auto ? 1 - Math.exp(-9 * dt) : k); camera.quaternion.slerp(cam.q, k); }
@@ -269,5 +269,5 @@ Promise.race([document.fonts.load("40px 'Rozha One'", 'Manikमाणिक').th
   const h = location.hash.slice(1), w = STONES.find(s => slug(s.id) === h); if (w && !STILL) ui.want(w.id);
 }).catch(e => { console.error(e); ui.fail(); });
 let last = performance.now(), bootNext = 0, idle = 0; // while the worlds are being built, drawing yields to building
-if (!STILL) eng.renderer.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000), real = (now - last) / 1000; last = now; if (document.hidden) return; if (ui.reading() && !ctx.guide?.talking && ++idle % 3) { last -= dt * 1000; return; } if (S.mode === 'boot') { if (now < bootNext) return; bootNext = now + 60 + real * 2500; } S.step(dt); eng.render(); if (S.mode !== 'boot' && !ui.reading()) eng.govern(real); });
+if (!STILL) eng.renderer.setAnimationLoop(now => { const dt = Math.min(.05, (now - last) / 1000), real = (now - last) / 1000; last = now; if (document.hidden) return; if (S.mode !== 'boot' && !ui.reading()) eng.govern(real); if (ui.reading() && !ctx.guide?.talking && ++idle % 3 && !eng.blank) { last -= dt * 1000; return; } if (S.mode === 'boot') { if (now < bootNext && !eng.blank) return; bootNext = now + 60 + real * 2500; } S.step(dt); eng.render(); });
 addEventListener('hashchange', () => { const w = STONES.find(s => slug(s.id) === location.hash.slice(1)); if (S.mode === 'intro') ui.want(w?.id); else if (w && w.id !== S.at) goto(w.id); });

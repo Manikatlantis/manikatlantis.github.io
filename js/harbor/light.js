@@ -19,7 +19,7 @@ export const LIGHT = /* glsl */`
 uniform sampler2D uGround,uGlow; uniform vec3 uHome,uLens; uniform float uBeam,uShine,uOther,uLamps;
 // how strongly the turning beam falls on a point: one arm, and a second one opposite it
 float swept(vec3 w,float wide){
-  vec2 d=w.xz-uLens.xz; float r=length(d), a=atan(d.y,d.x)-uBeam; a=mod(a+3.14159,6.28318)-3.14159; float b=3.14159-abs(a);
+  vec2 d=w.xz-uLens.xz; float r=length(d), a=atan(d.y,d.x+1e-6)-uBeam; a=mod(a+3.14159,6.28318)-3.14159; float b=3.14159-abs(a);
   return uShine*(exp(-a*a/(wide*wide))*(.42+.58*uOther)+uOther*exp(-b*b/(wide*wide)))*smoothstep(2.5,9.,r)*exp(-r*.0075);
 }
 vec2 onMap(vec3 w){return (w.xz/${K.toFixed(3)}+vec2(60.,-90.)-vec2(${MAP.x.toFixed(1)},${MAP.z.toFixed(1)}))/${MAP.size.toFixed(1)};}
@@ -65,7 +65,7 @@ vec3 windows(){
   float kind=floor(vFace.w+.5),lit=vState.a,said=vState.g,own=floor(vUp.y*64.)/64.; vec2 p=vFace.xy,w=fwidth(p)+1e-4; vec3 c=vec3(0.);
   vec3 rim=mix(vec3(.10,.36,.42),vec3(.3,1.15,.98),said)*(.4+lit*.6);
   if(kind>8.5){
-    if(kind>9.5){vec2 q=abs(fract(vAt.xz*1.1)-.5);float l=smoothstep(.5,.4,max(q.x,q.y));c=mix(vec3(.05,.3,.34),vec3(.5,.9,.85),.25+.3*own+said*.4)*l*lit*.55;}
+    if(kind>9.5){vec2 q=abs(fract(vAt.xz*1.1)-.5);float l=(1.-smoothstep(.4,.5,max(q.x,q.y)));c=mix(vec3(.05,.3,.34),vec3(.5,.9,.85),.25+.3*own+said*.4)*l*lit*.55;}
     return c;
   }
   vec4 b=vec4(.26,.74,.3,.8); float share=.45; vec3 warm=vec3(1.,.72,.34),cool=vec3(.55,.95,.95);
@@ -80,7 +80,7 @@ vec3 windows(){
     if(kind==5.)tint=mix(tint,hsv(h21(id+own*3.),.5,1.),.55); if(kind==4.)tint=vec3(.62,.78,.72)*.55; if(kind==7.)tint=mix(vec3(.10,.26,.36),vec3(.6,.86,.95),smoothstep(.2,1.,1.-vUp.x)*.6);
     c=tint*pane*on*(.5+.5*h)*(.72+.5*q.y)*lit*(kind==2.?.62-.12*said:kind==8.?.55:1.-.25*said);
     // cars looking for a space
-    if(kind==4.){float run=fract(p.x*.045-uTime*(mod(id.y,2.)<.5?.05:-.05)+id.y*.37);c+=(mod(id.y,2.)<.5?vec3(1.,.9,.7):vec3(1.,.16,.1))*smoothstep(.02,.0,abs(run-.5))*pane*2.2*lit;}
+    if(kind==4.){float run=fract(p.x*.045-uTime*(mod(id.y,2.)<.5?.05:-.05)+id.y*.37);c+=(mod(id.y,2.)<.5?vec3(1.,.9,.7):vec3(1.,.16,.1))*(1.-smoothstep(.0,.02,abs(run-.5)))*pane*2.2*lit;}
   }
   float t=vUp.x,e=fwidth(t)*1.6+1e-4; if(kind<7.5)c+=rim*smoothstep(1.-e,1.,t);
   return c;

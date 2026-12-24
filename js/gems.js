@@ -45,7 +45,7 @@ export function cutGem(cutName, color, { ior = 1.76, absorb = 1.1, size = 1, fir
     vertexShader: `varying vec3 vP;varying float vD;void main(){vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`,
     fragmentShader: `varying vec3 vP;varying float vD;uniform vec4 uP[${MAXP}];uniform vec3 uAb,uAb2,uCam,uCol,uCol2,uSkyTop,uSkyMid,uSkyLow,uSunDir,uSunCol;uniform float uIor,uFire,uTime,uGlow;uniform mat3 uRot;${NOISE}${FOG_FRAG}
     vec3 env(vec3 d){d=normalize(uRot*d);float y=d.y;vec3 c=mix(uSkyLow,uSkyMid,smoothstep(-.6,.15,y));c=mix(c,uSkyTop,smoothstep(.1,.9,y))*.75;
-      float a=atan(d.z,d.x);float soft=smoothstep(.55,.95,sin(a*3.+1.))*smoothstep(.1,.35,y)*smoothstep(.95,.5,y);c+=vec3(1.,.95,.88)*soft*2.6;
+      float a=atan(d.z,d.x+1e-6);float soft=smoothstep(.55,.95,sin(a*3.+1.))*smoothstep(.1,.35,y)*(1.-smoothstep(.5,.95,y));c+=vec3(1.,.95,.88)*soft*2.6;
       float pin=pow(max(0.,sin(a*7.+y*5.)*sin(y*13.+1.)),14.);c+=vec3(1.,.96,.9)*pin*4.;
       c+=uSunCol*pow(max(0.,dot(d,uSunDir)),40.)*7.;return c;}
     void main(){

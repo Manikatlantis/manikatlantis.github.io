@@ -16,7 +16,7 @@ export function createShow() {
   const U = { uK: { value: 1 }, uOn: { value: 0 } }, dots = new THREE.Points(geo, shader({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U,
     vertexShader: `attribute vec3 from,ink0,ink1;attribute vec4 k;uniform float uK,uTime,uPix,uOn;varying vec3 vC;void main(){float e=clamp(uK*1.5-k.x*.5,0.,1.);e=e*e*(3.-2.*e);vec3 p=mix(from,position,e);float mid=sin(e*3.14159);p+=(k.yzw-.5)*vec3(5.,6.,9.)*mid;p+=vec3(sin(uTime*1.3+k.y*40.),sin(uTime*1.7+k.z*40.),cos(uTime*1.1+k.w*40.))*.07;vC=mix(ink0,ink1,smoothstep(.35,.8,e))*(.9+.25*sin(uTime*3.+k.x*60.))*uOn;vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp(uPix*1.5/-m.z,3.,34.);}`,
-    fragmentShader: `varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float core=smoothstep(.42,.26,d),halo=exp(-d*d*5.)*.22*smoothstep(1.,.7,d);gl_FragColor=vec4(vC*(core*1.15+halo),1.);
+    fragmentShader: `varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float core=(1.-smoothstep(.26,.42,d)),halo=exp(-d*d*5.)*.22*(1.-smoothstep(.7,1.,d));gl_FragColor=vec4(vC*(core*1.15+halo),1.);
     #include <colorspace_fragment>
     }` })); dots.frustumCulled = false; dots.renderOrder = 7; dots.visible = false; group.add(dots);
 
@@ -27,9 +27,9 @@ export function createShow() {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uO, uC }, defines: { FB },
     vertexShader: `attribute vec4 d;attribute vec2 k;uniform vec4 uO[FB];uniform vec3 uC[FB];uniform float uTime,uPix;varying vec3 vC;void main(){vec4 o=uO[int(k.x+.5)];float t=uTime-o.w-1.1;vec3 p;float a;
       if(t<0.){float u=clamp(t/1.1+1.-k.y*.16,0.,1.);p=vec3(o.x+(d.x)*.12,o.y*(1.-(1.-u)*(1.-u)),o.z+d.z*.12);a=(1.-k.y)*.5*step(-1.1,t)*step(.01,u);vC=vec3(1.,.8,.5)*a;}
-      else{float R=(1.-exp(-t*2.3))*15.;p=o.xyz+d.xyz*R;p.y-=t*t*1.5;a=smoothstep(2.9,1.1,t+k.y*.5)*(1.+.7*sin(uTime*30.+d.w*90.)*smoothstep(1.2,2.2,t));vC=mix(uC[int(k.x+.5)],vec3(1.,.95,.8),exp(-t*2.6)*.9)*a*1.5;}
+      else{float R=(1.-exp(-t*2.3))*15.;p=o.xyz+d.xyz*R;p.y-=t*t*1.5;a=(1.-smoothstep(1.1,2.9,t+k.y*.5))*(1.+.7*sin(uTime*30.+d.w*90.)*smoothstep(1.2,2.2,t));vC=mix(uC[int(k.x+.5)],vec3(1.,.95,.8),exp(-t*2.6)*.9)*a*1.5;}
       vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=a<.004?0.:clamp(uPix*1.15/-m.z,2.,26.);}`,
-    fragmentShader: `varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*(smoothstep(.5,.2,d)+exp(-d*d*4.)*.25*smoothstep(1.,.7,d)),1.);
+    fragmentShader: `varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vC*((1.-smoothstep(.2,.5,d))+exp(-d*d*4.)*.25*(1.-smoothstep(.7,1.,d))),1.);
     #include <colorspace_fragment>
     }` })); sparks.frustumCulled = false; sparks.renderOrder = 7; sparks.visible = false; group.add(sparks);
   let quiet = -99; const HUE = ['#5fe0ff', '#ffc24a', '#ff8fc0', '#8bffb0', '#a78bff', '#ffffff'];
