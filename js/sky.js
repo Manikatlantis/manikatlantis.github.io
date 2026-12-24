@@ -12,10 +12,11 @@ const DAY = [
   { at: 12, lamps: .5, top: '#0f62b4', mid: '#2fb0cf', acc: '#96e2cf', low: '#fff0bf', fog: '#78c6d4', sun: '#fff2d2', hemi: '#dcfaff', ground: '#23718a', stars: .05, key: 2.75, band: .4, stone: ['#ff6aa6', '#a58aff'], ui: ['#0a2f57', '#ffe08c'] },
   { at: 18, lamps: 1.15, top: '#1c3385', mid: '#b2589f', acc: '#ff8468', low: '#ffcb62', fog: '#9a5c9c', sun: '#ffd59a', hemi: '#ffc6b6', ground: '#3b3182', stars: .55, key: 2.4, band: .5, stone: ['#ff86dc', '#8f97ff'], ui: ['#1a1f58', '#ffc873'] },
   { at: 23, lamps: 1.5, top: '#061238', mid: '#143f86', acc: '#1f97a3', low: '#96e8b4', fog: '#174072', sun: '#d6e8ff', hemi: '#a3c9ff', ground: '#14225a', stars: 1.7, key: 1.75, band: .55, stone: ['#c07bff', '#ff6f9f'], ui: ['#08183b', '#a8f0cf'] },
-].map(p => { for (const k of ['top', 'mid', 'acc', 'low', 'fog', 'sun', 'hemi', 'ground']) p[k] = C(p[k]); p.stone = p.stone.map(C); p.ui = p.ui.map(C); return p; });
-const COLS = ['top', 'mid', 'acc', 'low', 'fog', 'sun', 'hemi', 'ground'], NUMS = ['key', 'stars', 'band', 'bloom', 'haze', 'lamps', 'lift'];
+].map(p => { p.water = '#083d52'; for (const k of ['top', 'mid', 'acc', 'low', 'fog', 'sun', 'hemi', 'ground', 'water']) p[k] = C(p[k]); p.stone = p.stone.map(C); p.ui = p.ui.map(C); return p; });
+// A world may also dye the ocean around it: `water` is the colour, `dye` how much of it (0 to 1).
+const COLS = ['top', 'mid', 'acc', 'low', 'fog', 'sun', 'hemi', 'ground', 'water'], NUMS = ['key', 'stars', 'band', 'bloom', 'haze', 'lamps', 'lift', 'dye'];
 // What the open sky looks like right now. Worlds without a colour of their own borrow these.
-export const VOID = { lift: 1, bloom: .42, haze: 1, lamps: 1, key: 2, stars: 1, band: .5, stone: [C('#fff'), C('#fff')], ui: [C('#fff'), C('#fff')] }; for (const k of COLS) VOID[k] = C('#fff');
+export const VOID = { lift: 1, dye: 0, bloom: .42, haze: 1, lamps: 1, key: 2, stars: 1, band: .5, stone: [C('#fff'), C('#fff')], ui: [C('#fff'), C('#fff')] }; for (const k of COLS) VOID[k] = C('#fff');
 function startAt(h) { let i = DAY.length - 1; while (i >= 0 && DAY[i].at > h) i--; if (i < 0) i = DAY.length - 1; const a = DAY[i].at, b = DAY[(i + 1) % DAY.length].at, span = (b - a + 24) % 24; return i + (h - a + 24) % 24 / span * .3; }
 function mix(phase) {
   const n = DAY.length, i = Math.floor(phase) % n, a = DAY[i], b = DAY[(i + 1) % n], f = smooth(.3, 1, phase - Math.floor(phase));
@@ -24,7 +25,7 @@ function mix(phase) {
 }
 export function createSky(scene) {
   const q = new URLSearchParams(location.search).get('hour'), now = new Date(); let phase = startAt(q === null || isNaN(+q) ? now.getHours() + now.getMinutes() / 60 : ((+q % 24) + 24) % 24); mix(phase);
-  const u = { uLift: { value: 0 }, uStars: { value: 1 }, uBand: { value: .5 }, uBloomSky: { value: 0 } };
+  const u = { uWater: { value: C('#083d52') }, uDye: { value: 0 }, uLift: { value: 0 }, uStars: { value: 1 }, uBand: { value: .5 }, uBloomSky: { value: 0 } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1900, 48, 32), shader({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
     uniforms: { ...u, uSkyTop: G.uSkyTop, uSkyMid: G.uSkyMid, uSkyAcc: G.uSkyAcc, uSkyLow: G.uSkyLow, uSunDir: G.uSunDir, uSunCol: G.uSunCol },
@@ -79,7 +80,7 @@ export function createSky(scene) {
       let sum = .1; const ws = [[VOID, .1]]; if (extra) { ws.push(extra); sum += extra[1]; } for (const w of worlds) { const d = cam.position.distanceTo(w.pos), a = Math.exp(-Math.pow(d / 175, 2)); if (a > .01) { ws.push([w.palette, a]); sum += a; } }
       for (const k in cur) if (cur[k].isColor) { tgt.setRGB(0, 0, 0); for (const [p, a] of ws) { tmp.copy(col(k === 'acc' && p.mid ? accent(p) : p[k] || VOID[k])); tgt.r += tmp.r * a / sum; tgt.g += tmp.g * a / sum; tgt.b += tmp.b * a / sum; } cur[k].lerp(tgt, snap ? 1 : 1 - Math.exp(-2.2 * dt)); } else { let v = 0; for (const [p, a] of ws) v += (p[k] ?? (k === 'lift' && p.mid ? 0 : VOID[k])) * a / sum; cur[k] = snap ? v : damp(cur[k], v, 2.2, dt); }
       G.uSkyTop.value.copy(cur.top); G.uSkyMid.value.copy(cur.mid); G.uSkyAcc.value.copy(cur.acc); G.uSkyLow.value.copy(cur.low); G.uFogColor.value.copy(cur.fog); scene.fog.color.copy(cur.fog); G.uFogDensity.value = scene.fog.density = .0019 * cur.haze; G.uSunCol.value.copy(cur.sun);
-      u.uStars.value = cur.stars; u.uLift.value = cur.lift; u.uBand.value = cur.band; burst = damp(burst, 0, .5, dt); u.uBloomSky.value = burst;
+      u.uWater.value.copy(cur.water); u.uDye.value = cur.dye; u.uStars.value = cur.stars; u.uLift.value = cur.lift; u.uBand.value = cur.band; burst = damp(burst, 0, .5, dt); u.uBloomSky.value = burst;
       key.color.copy(cur.sun); key.intensity = cur.key; hemi.color.copy(cur.hemi); hemi.groundColor.copy(cur.ground);
       dome.position.copy(cam.position); dust.material.uniforms.uCam.value.copy(cam.position);
       key.target.position.copy(focus); key.position.copy(focus).add(V(70, 150, 95));

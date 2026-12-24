@@ -11,12 +11,13 @@ export function createDeep(ctx) {
   const uDip = { value: 0 }, uAt = { value: V() }, uRip = { value: 9 };
   const g = new THREE.PlaneGeometry(2600, 2600, 120, 120).rotateX(-Math.PI / 2);
   const surf = new THREE.Mesh(g, shader({
-    side: THREE.DoubleSide, uniforms: { uDip, uAt, uRip, uSkyMid: G.uSkyMid, uSkyLow: G.uSkyLow, uSkyTop: G.uSkyTop, uSunCol: G.uSunCol, uLift: ctx.sky.u.uLift, uC: { value: V() } },
+    side: THREE.DoubleSide, uniforms: { uDip, uAt, uRip, uSkyMid: G.uSkyMid, uSkyLow: G.uSkyLow, uSkyTop: G.uSkyTop, uSunCol: G.uSunCol, uLift: ctx.sky.u.uLift, uWater: ctx.sky.u.uWater, uDye: ctx.sky.u.uDye, uC: { value: V() } },
     vertexShader: `uniform float uTime,uRip;uniform vec3 uC,uAt;varying vec3 vW;varying float vD,vH;${NOISE}
     void main(){vec3 w=position;w.xz+=floor(uC.xz/21.6667)*21.6667;float h=vnoise(vec3(w.xz*.012,uTime*.12))*13.+vnoise(vec3(w.xz*.034+9.,uTime*.25))*5.;float d=length(w.xz-uAt.xz);h+=sin(d*.35-uRip*14.)*7.*exp(-uRip*1.3)*smoothstep(uRip*70.+10.,uRip*30.,d);vH=h;w.y=${SEA.toFixed(1)}+h-9.;vW=w;vec4 m=viewMatrix*vec4(w,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`,
-    fragmentShader: `varying vec3 vW;varying float vD,vH;uniform float uTime,uDip,uLift;uniform vec3 uSkyMid,uSkyLow,uSkyTop,uSunCol;${NOISE}${FOG_FRAG}
+    fragmentShader: `varying vec3 vW;varying float vD,vH;uniform float uTime,uDip,uLift,uDye;uniform vec3 uSkyMid,uSkyLow,uSkyTop,uSunCol,uWater;${NOISE}${FOG_FRAG}
     void main(){float n=vnoise(vec3(vW.xz*.012,uTime*.12))*.72+vnoise(vec3(vW.xz*.034+9.,uTime*.25))*.28;float L=8.,lv=n*L,i=floor(lv),f=fract(lv),w=max(fwidth(lv),1e-4);float k=(i+.5)/L;
       vec3 deep=mix(vec3(.02,.05,.13),uSkyTop*.5,.35),mid=mix(vec3(.03,.24,.32),uSkyMid,mix(.2,.4,uLift)),hi=mix(vec3(.55,.8,.75),uSkyLow,mix(.36,.5,uLift));
+      deep=mix(deep,uWater*.3,uDye);mid=mix(mid,uWater,uDye);hi=mix(hi,uWater*1.7+uSkyLow*.16,uDye);
       vec3 c=mix(deep,mid,smoothstep(.15,.5,k));c=mix(c,hi,smoothstep(.55,.86,k));c*=mix(.62,1.,smoothstep(0.,.4,f));c+=hi*.55*smoothstep(1.-w*2.,1.,f)*smoothstep(.6,.1,w);
       c*=.92+.16*vnoise(vec3(vW.xz*1.7,0.));
       if(!gl_FrontFacing)c=mix(vec3(.05,.28,.38),vec3(.5,.95,.9),pow(k,1.8))*1.1;

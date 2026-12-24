@@ -159,6 +159,8 @@ body.with-me #help::backdrop{background:rgb(var(--n)/.5)}
  #help{padding-block:18px 0}#help h2{font-size:clamp(1.3rem,6.8vw,1.8rem)}#help>p:first-of-type{display:none}#help ul{margin-top:12px}#help .row{position:sticky;bottom:0;margin:0 -22px;padding:6px 22px 12px;background:var(--paper)}
 }
 /* The controls stay in as few rows as they can there, so that they never reach the words the figure is saying. */
+@media(max-width:560px){#tools button[data-m]{padding:.2em .78em;font-size:1rem}#tools .say i{display:none}}
+#tools .say i{font-style:normal}
 @media(max-width:560px) and (max-height:740px){#tools,body.sheet-in #tools{padding:8px 10px 10px;gap:4px 8px}#tools button{min-height:44px;padding:.2em .72em;font-size:.97rem}}
 @media(max-width:560px) and (max-height:600px){body.docked:has(#talk.show) #hint{display:none}}
 @media(max-width:560px) and (max-height:660px){body.docked:has(#talk.show) #tools .say{display:none}}

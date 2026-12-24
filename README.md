@@ -8,7 +8,8 @@ My website: https://manikatlantis.github.io. A small 3D world in which every isl
 
 - Words, facts and links: `js/content.js`. Afterwards run `node tools/make-pages.mjs`, which writes the plain pages (`resume.html`, `404.html`) from the same words.
 - One file per island: `js/worlds/`. Flight, visits and the guided tour: `js/main.js`. Buttons, panels, letter and résumé: `js/ui.js`.
-- The view from above: `js/setting.js`. The sea: `js/deep.js`. Lanterns, the great fish and the ending: `js/wonders.js`. Music and sound effects, all of them made in code: `js/audio.js`.
+- The view from above: `js/setting.js`. The sea: `js/deep.js`. Lanterns, the great fish and the ending: `js/wonders.js`. Music and sound effects, made in code while the page runs: `js/audio.js`.
+- Hear Me Out plays four real pieces from `music/`: the same eight notes as grief, anger, calm and hope. `data/moods.json` lists every note and when it sounds, and the picture in `js/worlds/pearl.js` follows that list.
 - The figure: `js/head.js` draws the head. My cartoon character was redrawn from 24 angles, each with its own mouths and eyes (`data/head.*`, `lips.webp`, `eyes.webp`), and the angles nearest to the visitor are blended. `js/me.js` adds collar and body (`data/me.*`), `js/lips.js` moves the lips with the recordings, `js/guide.js` decides where the figure sits, how it moves and when it speaks.
 - What it says: one recording per project in `voice/`. To change a line, record it again and run `python3 tools/make-voice.py FOLDER`, which also sets the captions and the lip movements (needs `pip install pocketsphinx`).
 - `js/plain.js` runs without the 3D part and offers the résumé if that part cannot load.
@@ -18,4 +19,4 @@ My website: https://manikatlantis.github.io. A small 3D world in which every isl
 
 **Safety:** the page only runs its own files (see the Content-Security-Policy line at the top of `index.html`), asks for no permissions and sends nothing anywhere.
 
-© 2026 Manik Sharma. Credits: the voice is a ready-made one from ElevenLabs. three.js (MIT, imports changed to relative paths). Rozha One and Anek Latin (SIL Open Font License). Campus footprints © OpenStreetMap contributors (ODbL).
+© 2026 Manik Sharma. Credits: the voice is a ready-made one from ElevenLabs. The instruments in Hear Me Out are recordings from VSCO 2 Community Edition and VCSL by Versilian Studios, and a cello by Karoryfer Lecolds and bigcat instruments (all CC0). three.js (MIT, imports changed to relative paths). Rozha One and Anek Latin (SIL Open Font License). Campus footprints © OpenStreetMap contributors (ODbL).

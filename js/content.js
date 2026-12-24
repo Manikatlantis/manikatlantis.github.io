@@ -30,7 +30,7 @@ export const STONES = [
     links: [['Paper and code', 'https://github.com/Manikatlantis/INC-Physics']] },
   { id: 'pearl', dir: 135, dirName: 'south-east', short: 'Hear Me Out', title: 'Hear Me Out',
     line: 'Tell it your story and it writes you a song.',
-    body: ['An AI music therapy platform, built with my team for HackHealth 2026. A five-stage Claude pipeline expands your story, maps the feeling to therapy parameters such as tempo and key, writes lyrics and checks they are faithful, arranges them, then has ElevenLabs sing the result.', 'Facial emotion tracking runs in the browser, and crisis detection steps in with the 988 Lifeline. In the original, the landscape is made of musical notation. This sea is its echo.'],
+    body: ['An AI music therapy platform, built with my team for HackHealth 2026. A five-stage Claude pipeline expands your story, maps the feeling to therapy parameters such as tempo and key, writes lyrics and checks they are faithful, arranges them, then has ElevenLabs sing the result.', 'Facial emotion tracking runs in the browser, and crisis detection steps in with the 988 Lifeline. In the original, the landscape is made of musical notation, so here the sea is a sheet of music. Follow the paper boat through the five stages, and hear one melody as grief, anger, calm and hope.'],
     facts: [['2nd place', 'HackHealth 2026 (ACM)'], ['5', 'stage Claude pipeline'], ['7', 'channels of facial emotion']],
     stack: ['Claude API', 'FastAPI', 'ElevenLabs', 'Three.js', 'MediaPipe', 'Web Audio'],
     links: [['Try it live', 'https://hearmeout.ink'], ['Code', 'https://github.com/Manikatlantis/HearMeOut-MentalHealth']] },
