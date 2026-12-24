@@ -3,13 +3,13 @@
 import * as THREE from '../vendor/three.module.js';
 import { V, clamp, smooth, json } from './kit.js';
 const UP = V(0, 1, 0);
-import { createHead, filmUniforms, FILM } from './head.js';
+import { createHead, slimmer, filmUniforms, FILM } from './head.js';
 
 // The collar makes room for the jaw when the head turns or leans, and the neck goes along with the head. uJaw: where a point of the chest is, seen from the head; uNeck: the other way around.
 const GIVE = `uniform mat4 uJaw,uNeck;
 vec3 nape(vec3 p){return mix(p,(uNeck*vec4(p,1.)).xyz,smoothstep(3.95,4.75,p.y));}
-float jaw(vec3 h){vec3 q=h-vec3(-.02,5.35,-.8);q.z+=.45*q.y;return length(q/vec3(1.4,1.35,1.05));}
-vec3 give(vec3 p){vec3 h=(uJaw*vec4(p,1.)).xyz;float d=jaw(h),e=max(0.,1.05-d)-max(0.,1.05-jaw(p));if(e<=0.||p.y<2.8)return p;return p+transpose(mat3(uJaw))*((h-vec3(-.02,5.35,-.8))*min(e,.5)/max(d,.3));}`;
+float jaw(vec3 h){vec3 q=h-vec3(-.02,5.31,-.8);q.z+=.45*q.y;return length(q/vec3(1.24,1.39,1.05));}
+vec3 give(vec3 p){vec3 h=(uJaw*vec4(p,1.)).xyz;float d=jaw(h),e=max(0.,1.05-d)-max(0.,1.05-jaw(p));if(e<=0.||p.y<2.8)return p;return p+transpose(mat3(uJaw))*((h-vec3(-.02,5.31,-.8))*min(e,.5)/max(d,.3));}`;
 // The shirt hangs from the chest but rests on the hips, and lies over the thighs. uSeat: the hips' movement seen from the chest; uPel: from the chest into the hips, whose round shape the cloth never goes through; uHip, uKnee: both ends of each thigh and how thick it is there. A thigh that is lifted lies in front of the shirt instead.
 const DRAPE = `uniform mat4 uSeat,uPel;uniform vec4 uHip[2],uKnee[2];
 vec3 drape(vec3 p,vec3 n){float w=1.-smoothstep(.1,1.55,p.y);if(w<=0.)return p;p=mix(p,(uSeat*vec4(p,1.)).xyz,w*.85);float u=smoothstep(-.9,-.4,n.y)*min(1.,w*4.);w*=smoothstep(-.9,-.4,n.y);
@@ -58,7 +58,10 @@ export async function createMe() {
   const [bin, map, edge, round] = await Promise.all([fetch('data/me.bin').then(r => { if (!r.ok) throw Error('me.bin ' + r.status); return r.arrayBuffer(); }), load('me.webp'), load('me-edge.png'), load('core.webp')]);
   map.colorSpace = round.colorSpace = THREE.SRGBColorSpace; round.wrapS = THREE.RepeatWrapping; map.anisotropy = edge.anisotropy = 8;
   const U = { ...filmUniforms(), uJaw: { value: new THREE.Matrix4() }, uNeck: { value: new THREE.Matrix4() }, uSeat: { value: new THREE.Matrix4() }, uPel: { value: new THREE.Matrix4() }, uFace: { value: 1 }, uHip: { value: [0, 1].map(() => new THREE.Vector4()) }, uKnee: { value: [0, 1].map(() => new THREE.Vector4()) } }, short = ([o, n, s]) => Float32Array.from(new Int16Array(bin, o, n), v => v * s), at = (a, n) => new THREE.BufferAttribute(a, n);
-  const geo = name => { const p = m.parts[name], g = new THREE.BufferGeometry(); g.setAttribute('position', at(short(p.position), 3)); g.setIndex(at(new Uint16Array(bin.slice(p.index[0], p.index[0] + p.index[1] * 2)), 1)); return g; };
+  // Slimmer than the picture, like the face: the neck with the collar around it, and the shirt from the chest down, with the hips and the upper legs inside it.
+  const NECK = .14, WAIST = .08, trim = (p, [ox, oy, oz]) => { for (let i = 0; i < p.length; i += 3) { const y = p[i + 1] + oy, w = WAIST * (1 - smooth(1.6, 3, y)) * smooth(-.1, 1.4, y); p[i] -= (p[i] - ox) * w; p[i + 2] -= (p[i + 2] - oz) * w; const d = p[i] + .1, u = Math.abs(d); p[i] -= Math.sign(d) * NECK * smooth(3, 3.9, y) * Math.min(u, 1.05) * (1 - smooth(1.2, 2, u)); } return p; };
+  const thigh = p => { for (let i = 0; i < p.length; i += 3) { const k = 1 - .08 * smooth(-1.5, -.3, p[i + 1]); p[i] *= k; p[i + 2] *= k; } return p; };
+  const geo = name => { const p = m.parts[name], g = new THREE.BufferGeometry(), v = short(p.position); g.setAttribute('position', at(/shirt|throat|torso/.test(name) ? trim(v, m.body.at) : name === 'hips' ? trim(v, m.body.waist) : name === 'leg' ? thigh(v) : v, 3)); g.setIndex(at(new Uint16Array(bin.slice(p.index[0], p.index[0] + p.index[1] * 2)), 1)); return g; };
 
   // ---- the parts that wear the picture --------------------------------------
   const drawn = name => { const g = geo(name); g.setAttribute('uv', at(short(m.parts[name].uv), 2)); g.computeVertexNormals(); return g; };
@@ -79,7 +82,7 @@ export async function createMe() {
   const head = await createHead(U); inner.add(head.group);
   // The whole head once more as one closed shape, baked from all the angles: it lies just under them, closes the gaps between them, and
   // takes over behind the ears, where nobody drew anything.
-  const core = (() => { const { at: o, w, h } = m.core, r = short(m.parts.core.r), n = (w + 1) * (h + 1), p = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = []; for (let j = 0, i = 0; j <= h; j++) for (let k = 0; k <= w; k++, i++) { const a = (k / w - .5) * Math.PI * 2, b = (.5 - j / h) * Math.PI, c = Math.cos(b) * r[i]; p[i * 3] = Math.sin(a) * c; p[i * 3 + 1] = Math.sin(b) * r[i]; p[i * 3 + 2] = Math.cos(a) * c; uv[i * 2] = k / w; uv[i * 2 + 1] = 1 - j / h; if (j < h && k < w) ix.push(i, i + w + 1, i + 1, i + 1, i + w + 1, i + w + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', at(p, 3)); g.setAttribute('uv', at(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); const x = new THREE.Mesh(g, paint({ map: round })); x.position.set(...o); inner.add(x); return head.core = x; })();
+  const core = (() => { const { at: o, w, h } = m.core, r = short(m.parts.core.r), n = (w + 1) * (h + 1), p = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = []; for (let j = 0, i = 0; j <= h; j++) for (let k = 0; k <= w; k++, i++) { const a = (k / w - .5) * Math.PI * 2, b = (.5 - j / h) * Math.PI, c = Math.cos(b) * r[i]; p[i * 3] = Math.sin(a) * c; p[i * 3 + 1] = Math.sin(b) * r[i]; p[i * 3 + 2] = Math.cos(a) * c; uv[i * 2] = k / w; uv[i * 2 + 1] = 1 - j / h; if (j < h && k < w) ix.push(i, i + w + 1, i + 1, i + 1, i + w + 1, i + w + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', at(slimmer(p, o), 3)); g.setAttribute('uv', at(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); const x = new THREE.Mesh(g, paint({ map: round })); x.position.set(...o); inner.add(x); return head.core = x; })();
   // which way each part of a sheet faces, without its folds
   const soften = g => { const ix = g.index.array; let n = g.attributes.normal.array; for (let k = 0; k < 10; k++) { const s = new Float32Array(n.length); for (let i = 0; i < ix.length; i += 3) for (let c = 0; c < 3; c++) { const v = n[ix[i] * 3 + c] + n[ix[i + 1] * 3 + c] + n[ix[i + 2] * 3 + c]; for (let j = 0; j < 3; j++) s[ix[i + j] * 3 + c] += v; } for (let i = 0; i < s.length; i += 3) { const l = Math.hypot(s[i], s[i + 1], s[i + 2]) || 1; s[i] /= l; s[i + 1] /= l; s[i + 2] /= l; } n = s; } g.setAttribute('soft', at(n, 3)); return g; };
   // The drawn front of the shirt shows only where there is body behind it: the modelled chest and the neck leave a mark for it.

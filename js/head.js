@@ -34,6 +34,16 @@ a*=uMix;if(a<.012)discard;gl_FragColor=vec4(film(b.rgb),a);
 #include <colorspace_fragment>
 }`;
 
+// Manik wanted a slimmer face than the drawn one. From the cheekbones down, everything beside nose, mouth and chin lies closer to the
+// middle of the head, and the way from the eyes to the chin is a little longer, as it is in photos. turn: degrees to the side of the nose.
+const MID = -.82, HALF = 1.05, LOOK = .14, LONG = .09;
+const slim = (turn, y) => LOOK * (1 - smooth(4.95, 5.8, y)) * smooth(12, 70, Math.abs(turn)) * (1 - smooth(115, 150, Math.abs(turn)));
+const longer = y => { const u = Math.max(0, 5.7 - y); return y - LONG * u * u / (u + .35) * .71; };
+/** The same for a closed head: p holds points around o */
+export function slimmer(p, [ox, oy, oz]) {
+  for (let i = 0; i < p.length; i += 3) { const x = p[i] + ox, y = p[i + 1] + oy, z = p[i + 2] + oz - MID, k = 1 - slim(Math.atan2(x, z) * 57.2958 - 9, y); p[i] = x * k - ox; p[i + 1] = longer(y) - oy; p[i + 2] = z * k + MID - oz; } return p;
+}
+
 export async function createHead(U) {
   const load = f => new THREE.TextureLoader().loadAsync('data/' + f).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }, () => { throw Error('data/' + f); });
   const unzip = r => { if (!r.ok) throw Error('head.bin ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
@@ -42,9 +52,10 @@ export async function createHead(U) {
   // Points are stored as steps from one to the next: where in the picture, and how near (sixteenths of a pixel).
   const N = m.views.reduce((s, v) => s + v.n, 0), pts = new Int16Array(bin, m.at[0], N * 2), dep = new Int16Array(bin, m.at[1], N), tri = new Int16Array(bin, m.at[2]), ctl = new Uint8Array(bin, m.at[3], N * 4); let vo = 0, to = 0;
   const views = m.views.map(v => { const V0 = vo, T0 = to; vo += v.n; to += v.m * 3; let g = null; return { ...v, row: v.i[1], col: v.i[0], get g() { return g ||= surface(v, V0, T0); } }; });
-  function surface({ n, m, o, x, y }, V0, T0) {
+  function surface({ n, m, o, x, y, a: [turn] }, V0, T0) {
+    const side = Math.hypot(x[0], x[2]), ex = x[0] / side, ez = x[2] / side, face = turn + 1; // the nose points at -1 degree
     const l = Math.hypot(...x), z = [(x[2] * y[1] - x[1] * y[2]) / l, (x[0] * y[2] - x[2] * y[0]) / l, (x[1] * y[0] - x[0] * y[1]) / l], p = new Float32Array(n * 3), at = new Float32Array(n * 2), c = new Uint8Array(n * 4), near = new Float32Array(n);
-    for (let i = 0, u = 0, v = 0, w = 0; i < n; i++) { u += pts[(V0 + i) * 2]; v += pts[(V0 + i) * 2 + 1]; w += dep[V0 + i]; const a = at[i * 2] = u / 16, b = at[i * 2 + 1] = v / 16, d = near[i] = w / 16; for (let k = 0; k < 3; k++) p[i * 3 + k] = o[k] + a * x[k] + b * y[k] + d * z[k]; for (let k = 0; k < 4; k++) c[i * 4 + k] = ctl[N * k + V0 + i]; }
+    for (let i = 0, u = 0, v = 0, w = 0; i < n; i++) { u += pts[(V0 + i) * 2]; v += pts[(V0 + i) * 2 + 1]; w += dep[V0 + i]; const a = at[i * 2] = u / 16, b = at[i * 2 + 1] = v / 16, d = near[i] = w / 16; for (let k = 0; k < 3; k++) p[i * 3 + k] = o[k] + a * x[k] + b * y[k] + d * z[k]; for (let k = 0; k < 4; k++) c[i * 4 + k] = ctl[N * k + V0 + i]; const s = p[i * 3] * ex + (p[i * 3 + 2] - MID) * ez, e = clamp(s, -HALF, HALF), k = e * slim(face + Math.asin(e / HALF) * 57.2958, p[i * 3 + 1]); p[i * 3] -= k * ex; p[i * 3 + 1] = longer(p[i * 3 + 1]); p[i * 3 + 2] -= k * ez; }
     const t = new Uint16Array(m * 3), key = new Float32Array(m); for (let i = 0, a = 0; i < m; i++) { a += tri[T0 + i * 3]; t[i * 3] = a; t[i * 3 + 1] = a + tri[T0 + i * 3 + 1]; t[i * 3 + 2] = a + tri[T0 + i * 3 + 2]; key[i] = near[t[i * 3]] + near[t[i * 3 + 1]] + near[t[i * 3 + 2]]; }
     const order = Uint16Array.from(key, (_, i) => i).sort((a, b) => key[a] - key[b]), idx = new Uint16Array(m * 3); order.forEach((j, i) => { for (let k = 0; k < 3; k++) idx[i * 3 + k] = t[j * 3 + k]; }); // far ones first, so that near ones cover them
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('at', new THREE.BufferAttribute(at, 2)); g.setAttribute('ctl', new THREE.BufferAttribute(c, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
