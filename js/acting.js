@@ -30,7 +30,7 @@ const PLAYS = {
   sapphire: { tell: ['cool', 'edge', 'stand'], rest: ['toss', 'sky', 'folded', 'toss', 'knee'] },
   cat: { tell: ['float'], rest: ['float', 'sky', 'float', 'knee'] },
   beacon: { tell: ['stand', 'edge', 'stand'], rest: ['rod', 'sky', 'cool', 'rod', 'edge'] }
-}, MOOD = { Grief: 'hug', Anger: 'stomp', Calm: 'float', Hope: 'joy' }, BPM = { Grief: 54, Anger: 132, Calm: 60, Hope: 96 };
+}, HARBOR = { fish: 'rod', show: 'sky', tour: 'knee', bus: 'edge', grow: 'edge', ask: 'knee' }, MOOD = { Grief: 'hug', Anger: 'stomp', Calm: 'float', Hope: 'joy' }, BPM = { Grief: 54, Anger: 132, Calm: 60, Hope: 96 };
 // What the hands do while each line is spoken: [left, right] per caption, then round again. A dash leaves the hand to the pose.
 const ACTS = {
   welcome: [['-', 'wave'], ['open', 'open'], ['-', 'one'], ['open', 'open']], hello: [['-', 'wave']],
@@ -39,10 +39,10 @@ const ACTS = {
 }, TALK = [['-', 'show'], ['open', 'open'], ['-', 'open'], ['open', 'low'], ['-', 'one'], ['open', 'open'], ['-', 'point']];
 
 export function createActor(S) {
-  let pose = 'lotus', since = 0, until = 0, via = null, viaT = 0, step = 0, place = '', shot = null, turnT = 0, ride = 'ride', rideT = 0, rideN = 0, seenTalk = -1; const none = ['-', '-'];
+  let pose = 'lotus', since = 0, until = 0, via = null, viaT = 0, step = 0, place = '', shot = null, turnT = 0, ride = 'ride', rideT = 0, rideN = 0, seenTalk = -1; const none = ['-', '-'], harbor = () => S.w?.beacon?.state?.().mode; // what the visitor is doing at the harbor
   const want = n => { if (n === pose || via === n) return; const a = STAGE[pose].l, b = STAGE[n].l; if (reduced() || a === b || a === 3 || b === 3) { pose = n; since = S.t; via = null; } else { via = n; viaT = S.t; pose = a === 0 || b === 0 ? (a === 2 || b === 2 ? 'squat' : 'lotus') : 'squat'; since = S.t; } };
   return {
-    get pose() { return pose; }, get since() { return S.t - since; },
+    harbor, get pose() { return pose; }, get since() { return S.t - since; },
     /** at once, without a way in between */
     cut(n) { pose = n; since = S.t; via = null; },
     /** one short act, then back to what came before: name of the pose, seconds, hands */
@@ -57,7 +57,7 @@ export function createActor(S) {
       if (shot && t < shot.until) { if (STAGE[shot.n]) want(shot.n); return pose; } if (shot) { shot = null; until = 0; }
       if (talk) { const L = play.tell || ['stand', 'edge'], k = Math.min(L.length - 1, Math.floor(talk.i / Math.max(1, talk.n) * L.length)); want(L[Math.max(0, k)]); until = 0; return pose; }
       if (id === 'pearl') { want(MOOD[S.mood] || 'sway'); return pose; }
-      if (id === 'beacon') { const m = S.w?.beacon?.mode; if (m === 'fish') { want('rod'); return pose; } if (m === 'show') { want('sky'); return pose; } if (m === 'tour' || m === 'bus') { want('knee'); return pose; } }
+      if (id === 'beacon') { const n = HARBOR[harbor()]; if (n) { want(n); return pose; } }
       if (t >= until) { want(play.rest[step % play.rest.length]); step++; until = t + 9 + (step * 7 % 6); } return pose;
     },
     beats() { return (S.w?.pearl?.clock?.() ?? S.t) * (BPM[S.mood] || 96) / 60; },

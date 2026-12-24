@@ -166,7 +166,7 @@ export async function create({ group, S, ui, audio, camera, sky, eng, scene }) {
       if (here && S.tour && !mode) { const i = TRIP.findLastIndex(q => clock > q[0]); if (i !== trip) { trip = i; const q = TRIP[i]; if (H[q?.[1]]) { focus(q[1], q[2]); tagA.say(H[q[1]].name, above(H[q[1]])); } else { tagA.say(''); beacon.aim(null); if (q?.[1] === 'air') look(V(2, 3, -14), 86, .34, 1.19, 1); if (q?.[1] === 'home') { goHome(); beacon.hello(); } } } }
       if (here && mode) {
         if (mode === 'tour') { const T = TOLD[ORDER[step]], s = T.say.findLast(q => clock >= q[0] - .1); if (s) tell(s[1]); S.telling = clock < T.len; if (clock > T.len + 1.1) { if (step < ORDER.length - 1) stop(step + 1); else { end(); tell('That was all twelve. On the real site you fly this tour in 3D satellite pictures.'); } } }
-        if (mode === 'bus') { const R = traffic.ride; if (R.arrived) { tell(`This is ${R.arrived}.`); audio.note(6, .2); audio.note(4, .18); } else if (R.wait <= 0 && R.v > 1 && !words.startsWith('Next')) tell(`Next stop: ${R.name}.`); }
+        if (mode === 'bus') { const R = traffic.ride; if (R.arrived) { tell(`Here we are: ${R.arrived}.`); audio.note(6, .2); audio.note(4, .18); } else if (R.wait <= 0 && R.v > 1 && !words.startsWith('Next')) tell(`Next stop: ${R.name}.`); }
         if (mode === 'grow') { if (step < 0 ? clock > .9 : step < STORY.length ? clock > STORY[step][3] : clock > 3.2) step >= STORY.length ? (end(), tell('Fifty-two years in one minute.')) : chapter(step + 1); O.theta += dt * .02; }
         if (mode === 'show') show.face(O.theta);
       }
